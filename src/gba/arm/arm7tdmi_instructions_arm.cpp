@@ -88,7 +88,7 @@ bool gba::CPU::executeBlockDataTransfer(Word instruction)
     bool R15InTransferList = instruction & (1u << 15);
     int actualMode = (S && !L && R15InTransferList) || (!R15InTransferList && S) ? User : mode();
     bool transferCPSR = L && S && R15InTransferList;
-    Word origAddr = *registerMap[actualMode][Rn];
+    Word origAddr = *registerMap[mode()][Rn];
     Word addr = origAddr;
 
     if(addr < 0x0E000000 || addr >= 0x0F000000){ // SRAM Region nicht aligned!
@@ -104,7 +104,7 @@ bool gba::CPU::executeBlockDataTransfer(Word instruction)
 
     if(W){ // Aufpassen, überprüfen
         if(!baseInRegisterList || (!L || !firstRegister))
-            *registerMap[actualMode][Rn] = origAddr + ( (U ? 1 : -1) * numberOfRegs * incr);
+            *registerMap[mode()][Rn] = origAddr + ( (U ? 1 : -1) * numberOfRegs * incr);
     }
 
     for(unsigned int i=0; i < 16; i++){

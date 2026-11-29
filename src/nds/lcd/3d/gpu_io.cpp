@@ -213,7 +213,7 @@ Byte nds::GPU::readRegister(Word addr)
     // Ram Count fehlt
 
     if(addr == 0x04000600){
-        return 0;
+        return 2; // Box Test success
     }
     if(addr == 0x04000601){
         return (matrixStack.coordinateSP & 0x1F) | (matrixStack.projectionSP << 5) | (GXSTAT.state.matrixStackOverUnderflow << 7);

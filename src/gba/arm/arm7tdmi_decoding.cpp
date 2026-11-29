@@ -413,9 +413,10 @@ bool gba::CPU::executeInstruction()
         //     bus->setHalt();
         //     return false;
         // }
-        if(startLogging && (mode() == System || mode() == User)){
+        if(startLogging){
             outs << "(x0: " << getHex0x(_R0, 8) << ") " << "(x1: " << getHex0x(_R1, 8) << ") " << "(x2: " << getHex0x(_R2, 8) << ") " << "(x3: " << getHex0x(_R3, 8) << ") " << "(x4: " << getHex0x(_R4, 8) << ") " << "(x5: " << getHex0x(_R5, 8) << ") "
-            << "(x6: " << getHex0x(_R6, 8) << ") " << "(x7: " << getHex0x(_R7, 8) << ") "
+            << "(x6: " << getHex0x(_R6, 8) << ") " << "(x7: " << getHex0x(_R7, 8) << ") " << "(x7: " << getHex0x(_R8, 8) << ") " << "(x9: " << getHex0x(_R9, 8) << ") " << "(x10: " << getHex0x(_R10, 8) << ") "
+            << "(x11: " << getHex0x(_R11, 8) << ") " << "(x12: " << getHex0x(_R12, 8) << ") " << "(x13: " << getHex0x(*registerMap[mode()][R13], 8) << ") " << "(x14: " << getHex0x(*registerMap[mode()][R14], 8) << ") "
             << (state() == ARM ? "(arm)" : "(thumb)") << getHex0x((_R15_PC - 8) & ~0b11u, 8) << ":\t" << getDisassembly(info.code, _R15_PC - 8) << "\n";
             outs.flush();
         }
