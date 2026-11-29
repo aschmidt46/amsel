@@ -168,12 +168,7 @@ void nds::LCD::onVBlank()
             currentCount = lineCount3D.load();
         }
         engine3D.swapBuffers();
-        if(engineA.LCDCONTROL.state.bg0_use3d){
-            lineCount3D = 0;
-            q3D.enqueue(RENDER_3D);
-            worker3DNotify = true;
-            worker3DNotify.notify_one();
-        }
+        bus->scheduler->scheduleEvent({.timePoint = 2130 * 22, .type=NDSEVENT_Start3DFrame}); // 22 scanlines bis 214
     }
 
     bus->PPUEnteredVBlank();
@@ -246,6 +241,17 @@ bool nds::LCD::hasFrame()
     bool tmp = hasframe;
     hasframe = false;
     return tmp;
+}
+
+// Scanline 214 (GBATEK)
+void nds::LCD::start3DFrame()
+{
+    if(engineA.LCDCONTROL.state.bg0_use3d){
+        lineCount3D = 0;
+        q3D.enqueue(RENDER_3D);
+        worker3DNotify = true;
+        worker3DNotify.notify_one();
+    }
 }
 
 Byte nds::LCD::readRegister(Word addr, bool isNDS9)

@@ -119,7 +119,7 @@ bool gba::CPU::executeBlockDataTransfer(Word instruction)
                 // Spezialfall für leere Registerliste
                 if(emptyRegList && i==15 && !U) addr -= incr * 16;
 
-                if(i==Rn && baseInRegisterList && firstRegister){
+                if(i==Rn && baseInRegisterList && firstRegister && actualMode == mode()){
                     writeWordUnaligned(addr - downOffset, origAddr);
                 }
                 else{

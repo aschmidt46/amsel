@@ -10,6 +10,7 @@ namespace nds{
         NDSEVENT_PPU_HBLANK,
         NDSEVENT_PPU_VBLANK,
         NDSEVENT_PPU_IncrementScanline,
+        NDSEVENT_Start3DFrame,
         NDSEVENT_TimerOverflow7,
         NDSEVENT_TimerOverflow9,
         NDSEVENT_GameCardEvent,

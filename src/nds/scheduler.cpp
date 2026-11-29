@@ -34,6 +34,9 @@ void gba::Scheduler<nds::EventType,nds::SharedBus>::handleEvent()
             bus->lcd->onHBlank();
             scheduleEvent({594, NDSEVENT_PPU_IncrementScanline});
             return;
+        case NDSEVENT_Start3DFrame:
+            bus->lcd->start3DFrame();
+            return;
         case NDSEVENT_PPU_VBLANK:
             // bus->lcd->onVBlank();
             // // std::cout << "lcd blank\n";

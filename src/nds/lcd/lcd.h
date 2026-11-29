@@ -159,6 +159,7 @@ namespace nds{
         Word getVCount();
 
         bool hasFrame();
+        void start3DFrame();
 
         Byte readRegister(Word addr, bool isNDS9);
         void writeRegister(Word addr, Byte val, bool isNDS9);
