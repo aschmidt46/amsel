@@ -63,6 +63,13 @@ void FileIO::saveData(std::string romName, uint8_t *data, int size)
     f.close();
 }
 
+void FileIO::writeFile(std::string path, uint8_t *data, int size)
+{
+    std::ofstream f(path, std::ios_base::binary | std::ios_base::out | std::ios_base::trunc);
+    f.write((char*)data, size);
+    f.close();
+}
+
 void FileIO::loadSave(std::string romName, uint8_t *destination, int size)
 {
     std::ifstream f(saveDirectory / (romName + ".sav"), std::ios_base::binary | std::ios_base::in);

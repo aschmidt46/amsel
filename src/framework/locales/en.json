@@ -132,6 +132,8 @@
         "NDS7 Bios",
         "NDS9 Bios",
         "NDS Firmware",
-        "NDS Emulation requires valid bios and firmware.\nVisit settings -> system options."
+        "NDS Emulation requires valid bios and firmware.\nVisit settings -> system options.",
+        "HLE boot",
+        "writable firmware"
     ]
 }

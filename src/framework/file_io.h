@@ -21,6 +21,7 @@ class FileIO{
     // Rückgabewert true: Neu
     bool createSave(std::string romName);
     void saveData(std::string romName, uint8_t* data, int size);
+    void writeFile(std::string path, uint8_t* data, int size);
     void loadSave(std::string romName, uint8_t* destination, int size);
     void loadSave(std::string romName, std::vector<uint8_t> &destination, int size);
 

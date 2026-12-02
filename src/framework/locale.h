@@ -153,9 +153,11 @@ enum LocalizedString : size_t{
     NDSBios9 = 129,
     NDSFirmware = 130,
     NDSMissingBios = 131,
+    NDSHLEBoot = 132,
+    NDSWritableFirmware = 133,
 };
 
-constexpr size_t NUM_STRINGS = 132;
+constexpr size_t NUM_STRINGS = 134;
 
 class Locale{
     private:

@@ -132,6 +132,8 @@
         "NDS7 Bios",
         "NDS9 Bios",
         "NDS Firmware",
-        "NDS Emulator benötigt gültiges Bios und Firmware.\nBesuche Einstellungen -> System-Optionen."
+        "NDS Emulator benötigt gültiges Bios und Firmware.\nBesuche Einstellungen -> System-Optionen.",
+        "HLE Boot",
+        "Firmware-Abbild schreibbar"
     ]
 }

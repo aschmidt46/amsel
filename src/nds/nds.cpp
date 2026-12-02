@@ -21,8 +21,12 @@ nds::NDS::NDS(const std::vector<uint8_t> &bytes, const StartInfo &info)
     loadBios7(info.bios7);
     loadBios9(info.bios9);
     checkBios();
-    // bus->loadCartHLE(bytes);
-    bus->loadCart(bytes);
+    if(info.hleBoot){
+        bus->loadCartHLE(bytes);
+    }
+    else{
+        bus->loadCart(bytes);
+    }
 
     if(info.haltAt.has_value()){
         bus->stepBack = true;

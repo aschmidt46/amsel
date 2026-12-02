@@ -53,7 +53,8 @@ nds::StartInfo NDSImplementation::constructStartInfo()
 
     assert(bios7 != bios9);
 
-    return nds::StartInfo{.bios7 = bios7, .bios9 = bios9, .firmware = firmware, .haltAt = std::nullopt};
+    return nds::StartInfo{.bios7 = bios7, .bios9 = bios9, .firmware = firmware, .haltAt = std::nullopt,
+        .hleBoot = std::get<Toggle>(options[3]).value, .writableFirmware = std::get<Toggle>(options[4]).value};
 }
 
 std::string NDSImplementation::getConsoleName(){
@@ -99,6 +100,12 @@ NDSImplementation::~NDSImplementation()
     if(nds->canSave()){
       auto data = nds->getSaveData();
       FileIO::getInstance().saveData(this->loadedGame, data.data(), data.size());
+    }
+
+    std::string pfirmware = std::get<RequiredFile>(options[2]).path;
+    if(std::get<Toggle>(options[4]).value && pfirmware.c_str()){
+        auto &fw = nds->bus->bus7->spi.firmware.flashData;
+        FileIO::getInstance().writeFile(pfirmware, fw.data(), fw.size());
     }
     #endif
 }
@@ -403,7 +410,9 @@ void NDSImplementation::displayRegisters() {
 std::vector<SystemOption> NDSImplementation::options = {
     RequiredFile{NDSBios7, "nds7bios", "*.rom", ""},
     RequiredFile{NDSBios9, "nds9bios", "*.rom", ""},
-    RequiredFile{NDSFirmware, "ndsfirmware", "*.bin", ""}
+    RequiredFile{NDSFirmware, "ndsfirmware", "*.bin", ""},
+    Toggle{NDSHLEBoot, "ndshleboot", true},
+    Toggle{NDSWritableFirmware, "ndswritablefirmware", false}
 };
 
 
