@@ -69,8 +69,6 @@ src/nds/peripheral/cartridge.cpp
 src/nds/peripheral/cartridge_crypto.cpp
 src/nds/peripheral/spi.h
 src/nds/peripheral/spi.cpp
-src/nds/peripheral/firmware.h
-src/nds/peripheral/firmware.cpp
 src/nds/peripheral/touch.h
 src/nds/peripheral/touch.cpp
 src/nds/peripheral/power_management.h

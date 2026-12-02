@@ -147,7 +147,10 @@ void nds::Cartridge::startTransfer()
 void nds::Cartridge::unselectDevices()
 {
     if(eeprom != nullptr) eeprom->state = EEPROM_STATE_IDLE;
-    if(flash != nullptr) flash->state = FLASH_IDLE;
+    if(flash != nullptr){
+        flash->state = FLASH_IDLE;
+        flashFirstByte = true;
+    }
 }
 
 void nds::Cartridge::startTransferSPI()
@@ -162,7 +165,16 @@ void nds::Cartridge::startTransferSPI()
             break;
         }
         case SAVETYPE_FLASH:{
-            flash->write(AUXSPIDATA);
+            if(flashFirstByte && flash->hasIR){
+                // Geht an IR chip
+                flashFirstByte = false;
+                if(AUXSPIDATA == 0x08){
+                    AUXSPICNT.state.busy = 0;
+                    if(!AUXSPICNT.state.holdChipSelect) unselectDevices();
+                    AUXSPIDATA = 0xAA;
+                }
+            }
+            else flash->write(AUXSPIDATA);
             break;
         }
     }
@@ -200,6 +212,10 @@ nds::Cartridge::Cartridge(SharedBus *bus, const std::vector<Byte> &cart, bool hl
         }
         case SAVETYPE_FLASH:{
             flash = std::make_unique<Flash>(romInfo.size);
+            if((cartID & 0xFF) == 'I'){
+                std::cout << "IR CHIP DETECTED\n";
+                flash->hasIR = true;
+            }
             break;
         }
     }
@@ -393,6 +409,9 @@ void nds::Cartridge::loadSave(const std::vector<Byte> &saveData)
         case SAVETYPE_FLASH:{
             flash = std::make_unique<Flash>(romInfo.size);
             flash->loadSave(saveData);
+            if((cartID & 0xFF) == 'I'){
+                flash->hasIR = true;
+            }
             break;
         }
     }

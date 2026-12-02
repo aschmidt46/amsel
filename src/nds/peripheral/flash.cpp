@@ -109,10 +109,10 @@ void nds::Flash::write(Byte data)
             readWriteIndex++;
             if(readWriteIndex >= 3){
                 // std::cout << "Read Adress Selected: " << getHex0x(address, 6) << "\n";
-                state = FLASH_READ_DATA;
-                awaitRead = true;
                 readWriteIndex = address;
                 if(state == FLASH_READ_DATA_ADDRESS_FAST) readWriteIndex -= 1; // dummy byte
+                state = FLASH_READ_DATA;
+                awaitRead = true;
                 // std::cout << "FLASH READ DATA AT ADDRESS: " << getHex0x(address, 6) << "\n";
                 // if(address >= firmwareData.size()) std::cout << "FLASH READ OUT OF BOUNDS!\n";
                 address = 0;
@@ -184,7 +184,7 @@ void nds::Flash::write(Byte data)
         case FLASH_PP:{
             Word page = readWriteIndex / 256;
             if(page == origPage){
-                flashData[readWriteIndex] = flashData[readWriteIndex] & ~data; // so?
+                flashData[readWriteIndex] = flashData[readWriteIndex] & data; // kann nur nullen erzeugen
                 // std::cout << "Wrote " << getHex0x(data, 2) << " at " << getHex0x(readWriteIndex, 6) << "\n";
             }
             else{

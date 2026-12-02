@@ -81,6 +81,7 @@ namespace nds{
         Word offsetAddress = 0;
         bool oncePerCycle = false;
         bool useKEY1 = false;
+        bool flashFirstByte = true;
 
         inline Byte getCMD(){
             uint64_t tmp = gameCardBusCommandOut;

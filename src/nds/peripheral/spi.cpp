@@ -26,12 +26,12 @@ void nds::SPI::startTransfer()
 
 void nds::SPI::unselectDevices()
 {
-    if(firmware.state == FIRMWARE_PW){
+    if(firmware.state == FLASH_PW){
         firmware.status &= ~2u;
         firmware.awaitRead = false;
     };
-    if(firmware.state != FIRMWARE_DP)
-        firmware.state = FIRMWARE_IDLE;
+    if(firmware.state != FLASH_DP)
+        firmware.state = FLASH_IDLE;
     power.awaitRead = false;
     power.indexSelected = false;
     touch.reset();
@@ -110,5 +110,5 @@ void nds::SPI::completeTransfer()
 
 void nds::SPI::setFirmware(const std::vector<Byte> &data)
 {
-    firmware.firmwareData = data;
+    firmware.flashData = data;
 }

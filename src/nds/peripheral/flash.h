@@ -36,6 +36,7 @@ namespace nds{
 
         
         public:
+        bool hasIR = false;
         std::vector<Byte> flashData = {};
         bool awaitRead = false; // Hack damit nicht extra Byte zu SPI gesendet wird, bevor tatsächlich gelesen wird
         Flash(size_t size) : flashData(size, 0xFF){};

@@ -119,7 +119,7 @@ void nds::SharedBus::loadCartHLE(const std::vector<uint8_t> &bytes)
 
     Word firmwareBase = 0x027FFC80;
     for(Word i = 0x3FE00; i < 0x3FE6C; i++){
-        writeByte(firmwareBase, bus7->spi.firmware.firmwareData[i]);
+        writeByte(firmwareBase, bus7->spi.firmware.flashData[i]);
         firmwareBase++;
     }
 }
