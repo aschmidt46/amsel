@@ -326,20 +326,32 @@ void nds::GPU::pushPolygon()
         outcodeOr |= computeOutCode(currentPolyVertices[i].x(), currentPolyVertices[i].y(), currentPolyVertices[i].z(), currentPolyVertices[i].w());
     }
 
-    int64_t determinant = 0;
-    {
-        const Vertex& v0 = currentPolyVertices[0];
-        const Vertex& v1 = currentPolyVertices[1];
-        const Vertex& v2 = currentPolyVertices[2];
-        determinant = 
-          v0.x() * (int64_t(v1.y())*v2.w() - int64_t(v2.y())*v1.w()) 
-        - v0.y() * (int64_t(v1.x())*v2.w() - int64_t(v2.x())*v1.w()) 
-        + v0.w() * (int64_t(v1.x())*v2.y() - int64_t(v2.x())*v1.y());
+
+    Vertex v0 = currentPolyVertices[0];
+    const Vertex &v1 = currentPolyVertices[1];
+    Vertex v2 = currentPolyVertices[2];
+    v0.x() -= v1.x(); v0.y() -= v1.y(); v0.w() -= v1.w();
+    v2.x() -= v1.x(); v2.y() -= v1.y(); v2.w() -= v1.w();
+
+    int64_t crossX = int64_t(v0.y())*v2.w() - int64_t(v0.w())*v2.y();
+    int64_t crossY = int64_t(v0.w())*v2.x() - int64_t(v0.x())*v2.w();
+    int64_t crossZ = int64_t(v0.x())*v2.y() - int64_t(v0.y())*v2.x();
+
+    // Siehe MelonDS, passt sonst nicht in 64 bits (overflow in UBsan)
+    while((((crossX>>31) ^ (crossX>>63)) > 0) ||
+          (((crossY>>31) ^ (crossY>>63)) > 0) ||
+          (((crossZ>>31) ^ (crossZ>>63)) > 0)){
+        crossX >>= 4;
+        crossY >>= 4;
+        crossZ >>= 4;
     }
 
+    int64_t dot = v1.x() * crossX + v1.y() * crossY + v1.w() * crossZ;
+
+
     // front back culling
-    if(determinant < 0 && !geometry.polygonAttr.state.renderPolyBackside) return;
-    if(determinant > 0 && !geometry.polygonAttr.state.renderPolyFrontside) return;
+    if(dot > 0 && !geometry.polygonAttr.state.renderPolyBackside) return;
+    if(dot < 0 && !geometry.polygonAttr.state.renderPolyFrontside) return;
 
     int origNumVertices = currentPolygon.numVertices;
     int numVertices = currentPolygon.numVertices;
