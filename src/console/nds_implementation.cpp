@@ -105,7 +105,9 @@ NDSImplementation::~NDSImplementation()
     std::string pfirmware = std::get<RequiredFile>(options[2]).path;
     if(std::get<Toggle>(options[4]).value && pfirmware.c_str()){
         auto &fw = nds->bus->bus7->spi.firmware.flashData;
-        FileIO::getInstance().writeFile(pfirmware, fw.data(), fw.size());
+        if(fw.size() > 0){
+            FileIO::getInstance().writeFile(pfirmware, fw.data(), fw.size());
+        }
     }
     #endif
 }
