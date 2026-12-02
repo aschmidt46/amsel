@@ -117,22 +117,6 @@ void nds::DSMaths::doSqrt()
     sqrtResult = std::sqrtl((SQRTCNT & 1u) ? sqrtParam : sqrtParam & 0xFFFFFFFF);
 }
 
-void nds::DSMaths::clock()
-{
-    if(remainingDiv > 0){
-        remainingDiv--;
-        if(remainingDiv == 0){
-            doDivision();
-        }
-    }
-    if(remainingSqrt > 0){
-        remainingSqrt--;
-        if(remainingSqrt == 0){
-            doSqrt();
-        }
-    }
-}
-
 Byte nds::DSMaths::onRead(Word addr)
 {
     if(addr == 0x4000280){

@@ -146,6 +146,9 @@ void nds::Bus9::writeByteFromWide(Word addr, Byte val, bool isDMA)
     }
     else if(addr == 0x04000216){
         IF = IF & ~(Word(val) << 16);
+        if(sharedBus->lcd->engine3D.gxFifoForcesIF21()){
+            IF |= 1u << 21;
+        }
         setInterruptPending();
     }
     else if(addr == 0x04000217){
@@ -443,9 +446,41 @@ void nds::Bus9::writeWord(Word addr, Word val, bool isDMA)
 
 Word nds::Bus9::readWord(Word addr, bool isDMA)
 {
+    // Schneller Weg für Häufig benutzte Regionen (Instruction Fetch)
+    if(!isDMA){
+        if(cp15.itcmIsEnabled() && !cp15.itcmIsLoadMode() && addr < cp15.itcmEnd){
+            const auto m = addr % 0x8000;
+            return *(Word*)(itcm.data() + m);
+        }
+        if(cp15.dtcmIsEnabled() && !cp15.dtcmIsLoadMode() && addr >= cp15.dtcmBase && addr < cp15.dtcmEnd){
+            addr -= cp15.dtcmBase;
+            const auto m = addr % 0x4000;
+            return *(Word*)(dtcm.data() + m);
+        }
+    }
+
+    // MAIN MEM
+    if(addr >= 0x02000000 && addr < 0x03000000){
+        addr -= 0x02000000;
+        return *(Word*)(sharedBus->mainMemory.data() + (addr % 0x40'0000));
+    }
+
+    // Shared WRAM
+    if(addr >= 0x03000000 && addr < 0x04000000){
+        const auto [m, o] = sharedBus->wramAllocationNDS9[sharedBus->wramCNT];
+        addr -= 0x03000000;
+        if(m == 0){ // keine Allokation -> Undefinierte Daten
+            return 0;
+        }
+        else{
+            return *(Word*)(sharedBus->sharedWRAM.data() + (o + (addr % m)));
+        }
+    }
     if(addr == 0x4100000){
         return sharedBus->ipc->readFIFORECV(true);
     }
+
+    // Alle anderen
 
     const Word A1 = readByteFromWide(addr, isDMA);
     const Word A2 = readByteFromWide(addr + 1, isDMA);
@@ -543,6 +578,9 @@ void nds::Bus9::timerOverflowed(int index)
 void nds::Bus9::setIF(int bit, bool val)
 {
     IF = (IF & ~(1u << bit)) | (val << bit);
+    if(sharedBus->lcd->engine3D.gxFifoForcesIF21()){
+        IF |= 1u << 21;
+    }
     setInterruptPending();
 }
 

@@ -825,7 +825,7 @@ void gba::Bus::clock() {
     if(!halted || steps > 0 || !cpu.pipelineHasValue()){
         clocks++;
         apu.clockPCM();
-        scheduler->clock();
+        scheduler->increaseTime();
 
         cpu.clock();
 

@@ -174,6 +174,12 @@ namespace nds{
         DISP3DCNT_T DISP3DCNT = {.raw = 0};
         
         public:
+        inline size_t getCmdFifoSize() const{
+            return commandFifoSize;
+        };
+        inline bool gxFifoForcesIF21(){
+            return (GXSTAT.state.commandFifoIRQ == 1 && commandFifoSize < 128) || (GXSTAT.state.commandFifoIRQ == 2 && commandFifo.empty());
+        };
         std::array<std::atomic<uint32_t>, 256 * 192> framebuffer = {};
         std::array<std::atomic<int32_t>, 256 * 192> depthBuffer = {0x00FFFFFF};
         bool haltGeometry = false;

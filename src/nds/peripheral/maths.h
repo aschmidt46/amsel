@@ -30,7 +30,20 @@ namespace nds{
 
         public:
 
-        void clock();
+        inline void clock(){
+            if(remainingDiv > 0){
+                remainingDiv--;
+                if(remainingDiv == 0){
+                    doDivision();
+                }
+            }
+            if(remainingSqrt > 0){
+                remainingSqrt--;
+                if(remainingSqrt == 0){
+                    doSqrt();
+                }
+            }
+        };
 
         Byte onRead(Word addr);
         void onWrite(Word addr, Byte val);

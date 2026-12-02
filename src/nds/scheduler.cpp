@@ -5,13 +5,6 @@
 using namespace nds;
 
 template<>
-void gba::Scheduler<nds::EventType, nds::SharedBus>::scheduleEvent(Event<nds::EventType> e)
-{
-    e.timePoint += time;
-    heap.push(e);
-}
-
-template<>
 void gba::Scheduler<nds::EventType,nds::SharedBus>::handleEvent()
 {
     auto &e = next.value();
@@ -79,27 +72,6 @@ void gba::Scheduler<nds::EventType, nds::SharedBus>::init()
 {
     heap.push({1536, NDSEVENT_PPU_HBLANK});
     // heap.push({408960, NDSEVENT_PPU_VBLANK});
-}
-
-template<>
-void gba::Scheduler<nds::EventType, nds::SharedBus>::clock()
-{
-    bool tryAgain = false;
-    do{
-        tryAgain = false;
-        if(!heap.empty())
-            next = heap.top();
-        if(next.has_value() && time >= next.value().timePoint){
-            heap.pop();
-            handleEvent();
-            next = {};
-            tryAgain = true;
-        }
-        if(!next.has_value() && !heap.empty()){
-            next = heap.top();
-        }
-    } while (tryAgain);
-    time++;
 }
 
 template class gba::Scheduler<nds::EventType, nds::SharedBus>;

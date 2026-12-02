@@ -59,15 +59,18 @@ void DMAChannel<ConcreteBus>::onWrite(Word addr, Byte val){
             // if(SourceAddress.raw == 0x08000080) bus->setHalt();
             // std::cout << "SETTING DMA Transfer Index " << dmaIndex <<  " on Bus " << (isDMA7() ? "7" : "9") << " with Timing ";
             // printStartTiming();
-            if(startTiming != DMA_IMMEDIATE && startTiming != DMA_HBLANK_OR_CARTRIDGE_SLOT){
-                std::cout << "Source Addr " << getHex0x(SourceAddress.raw, 8) << ", Dest Addr " << getHex0x(DestinationAddress.raw, 8) << ", Size " << getHex0x(WordCount.raw, 8) << "\n";
-                printStartTiming();
-            }
+            // if(startTiming != DMA_IMMEDIATE && startTiming != DMA_HBLANK_OR_CARTRIDGE_SLOT){
+            //     std::cout << "Source Addr " << getHex0x(SourceAddress.raw, 8) << ", Dest Addr " << getHex0x(DestinationAddress.raw, 8) << ", Size " << getHex0x(WordCount.raw, 8) << "\n";
+            //     printStartTiming();
+            // }
             if(startTiming == DMA_GBA_CARTRIDGE_SLOT) bus->setHalt();
             resetInternalCounters(true, true);
             if(startTiming == DMA_IMMEDIATE){
                 commenceTransfer();
                 // bus->scheduler->scheduleEvent({.timePoint = 3, .type = schedulerEvent, .args={.index = this->dmaIndex}});
+            }
+            if(startTiming == DMA_GEOMETRY_COMMAND_FIFO && bus->lcd->engine3D.getCmdFifoSize() < 128){
+                commenceTransfer();
             }
         }
         else if(enabledBefore && !isEnabled()){

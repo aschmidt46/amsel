@@ -284,7 +284,7 @@ void nds::SharedBus::clock()
 
     bus7->clock();
     bus9->clock();
-    scheduler->clock();
+    scheduler->increaseTime();
     bus9->maths.clock();
     if(steps > 0)
         steps--;

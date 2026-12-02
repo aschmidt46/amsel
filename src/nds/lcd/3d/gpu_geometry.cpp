@@ -18,9 +18,9 @@ void nds::GPU::clockGeometry()
         }
         commandFifoSize -= std::max(sz, 1u);
         commandFifo.pop();
+        updateIF();
     }
 
-    updateIF();
 }
 
 std::pair<int16_t, int16_t> nds::GPU::transformST(const Word mode, const int16_t s, const int16_t t)
