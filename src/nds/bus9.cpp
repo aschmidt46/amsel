@@ -414,6 +414,41 @@ void nds::Bus9::writeHalfWord(Word addr, HalfWord val, bool isDMA)
 
 HalfWord nds::Bus9::readHalfWord(Word addr, bool isDMA)
 {
+    // Schneller Weg für Häufig benutzte Regionen (Instruction Fetch)
+    if(!isDMA){
+        if(cp15.itcmIsEnabled() && !cp15.itcmIsLoadMode() && addr < cp15.itcmEnd){
+            const auto m = addr % 0x8000;
+            return *(HalfWord*)(itcm.data() + m);
+        }
+        if(cp15.dtcmIsEnabled() && !cp15.dtcmIsLoadMode() && addr >= cp15.dtcmBase && addr < cp15.dtcmEnd){
+            addr -= cp15.dtcmBase;
+            const auto m = addr % 0x4000;
+            return *(HalfWord*)(dtcm.data() + m);
+        }
+    }
+
+    // MAIN MEM
+    if(addr >= 0x02000000 && addr < 0x03000000){
+        addr -= 0x02000000;
+        return *(HalfWord*)(sharedBus->mainMemory.data() + (addr % 0x40'0000));
+    }
+
+    // Shared WRAM
+    if(addr >= 0x03000000 && addr < 0x04000000){
+        const auto [m, o] = sharedBus->wramAllocationNDS9[sharedBus->wramCNT];
+        addr -= 0x03000000;
+        if(m == 0){ // keine Allokation -> Undefinierte Daten
+            return 0;
+        }
+        else{
+            return *(HalfWord*)(sharedBus->sharedWRAM.data() + (o + (addr % m)));
+        }
+    }
+
+    if(addr >= 0xFFFF0000 && addr < 0xFFFF0C00){
+        return *(HalfWord*)(bios9.data() + (addr - 0xFFFF0000));
+    }
+
     const HalfWord A1 = readByteFromWide(addr, isDMA);
     const HalfWord A2 = readByteFromWide(addr + 1, isDMA);
     return A1 | (A2 << 8);
@@ -478,6 +513,10 @@ Word nds::Bus9::readWord(Word addr, bool isDMA)
     }
     if(addr == 0x4100000){
         return sharedBus->ipc->readFIFORECV(true);
+    }
+
+    if(addr >= 0xFFFF0000 && addr < 0xFFFF0C00){
+        return *(Word*)(bios9.data() + (addr - 0xFFFF0000));
     }
 
     // Alle anderen

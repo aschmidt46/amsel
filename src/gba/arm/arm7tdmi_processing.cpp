@@ -103,7 +103,7 @@ void gba::CPU::writeWordUnaligned(Word addr, Word val)
 void gba::CPU::advanceCPU()
 {
     // Die Pipeline MUSS gefüllt sein, bevor IRQ beginnt
-    if((pipeline[0].type == PipelineEmpty) || (pipeline[1].type == PipelineEmpty)){
+    if((pipeline[0] < 0) || (pipeline[1] < 0)){
         if(state() == ARM)
             advancePipeline<true, false>();
         else
@@ -159,7 +159,7 @@ void gba::CPU::clock() {
     if(this->remainingCycles <= 0){
         //Debugging
         if(debug){
-            if(pipeline[0].type != PipelineEmpty){
+            if(pipeline[0] >= 0){
                 circular[circularIndex] = {_R15_PC - (state() == ARM ? 8 : 4), state()};
                 incrementCircular();
             }
@@ -193,13 +193,13 @@ bool gba::CPU::pollInterrupts()
 
 bool gba::CPU::pipelineIsSaturated()
 {
-    return pipeline[0].type != PipelineEmpty && pipeline[1].type != PipelineEmpty;
+    return pipeline[0] >= 0 && pipeline[1] >= 0;
 }
 
 void gba::CPU::flushPipeline()
 {
-    this->pipeline[1] = {PipelineEmpty, 0};
-    this->pipeline[0] = {PipelineEmpty, 0};
+    this->pipeline[1] = -1;
+    this->pipeline[0] = -1;
 }
 
 void gba::CPU::addCycles(size_t cycles)
@@ -210,72 +210,12 @@ void gba::CPU::addCycles(size_t cycles)
 template<bool isARM, bool testMode>
 void gba::CPU::advancePipeline()
 {
-    if(pipeline[1].type != PipelineEmpty){
+    if(pipeline[1] >= 0){
         pipeline[0] = pipeline[1];
     }
-    else pipeline[0] = {PipelineEmpty, 0};
+    else pipeline[0] = -1;
 
-    // vllt jetzt falsch, weil ich schon im Read cycle dekodiere?
-    if(_R15_PC < 0x08000000 && _R15_PC >= 0x4000){
-        pipeline[1] = isARM ? decodeInstruction(this->readWord(_R15_PC)) : decodeInstruction(this->readHalfWord(_R15_PC));
-        _R15_PC += isARM ? 4 : 2;
-        return;
-    }
-    Word altPC = _R15_PC - 0x08000000;
-    if(isARM){
-        if(altPC >> 2 >= armCacheSize){
-            altPC -= 0x02000000;
-        }
-        if(altPC >> 2 >= armCacheSize){
-            altPC -= 0x02000000;
-        }
-        std::vector<InstructionInfo>* cache = &this->bus->armCache;
-        Word cacheSize = armCacheSize;
-        if(_R15_PC < 0x4000){
-            cache = &this->bus->armCacheBIOS;
-            cacheSize = armCacheSizeBIOS;
-            altPC = _R15_PC;
-        }
-        altPC >>= 2;
-
-        if(altPC < cacheSize &&  (*cache)[altPC].type != PipelineEmpty){
-            pipeline[1] = (*cache)[altPC];    
-        }
-        else{
-            pipeline[1] = decodeInstruction(this->readWord(_R15_PC));
-            if(altPC < cacheSize){
-                // std::cout << "gecacht\n";
-                (*cache)[altPC] = pipeline[1];
-            }
-        }
-    }
-    else{
-        if(altPC >> 1 >= thumbCacheSize){
-            altPC -= 0x02000000;
-        }
-        if(altPC >> 1 >= thumbCacheSize){
-            altPC -= 0x02000000;
-        }
-        std::vector<InstructionInfo>* cache = &this->bus->thumbCache;
-        Word cacheSize = thumbCacheSize;
-        if(_R15_PC < 0x4000){
-            cache = &this->bus->thumbCacheBIOS;
-            cacheSize = thumbCacheSizeBIOS;
-            altPC = _R15_PC;
-        }
-        altPC >>= 1;
-
-        if(altPC < cacheSize && (*cache)[altPC].type != PipelineEmpty){
-            pipeline[1] = (*cache)[altPC];    
-        }
-        else{
-            pipeline[1] = decodeInstruction(this->readHalfWord(_R15_PC));
-            if(altPC < cacheSize){
-                // std::cout << "gecacht\n";
-                (*cache)[altPC] = pipeline[1];
-            }
-        }
-    }
+    pipeline[1] = isARM ? this->readWord(_R15_PC) : this->readHalfWord(_R15_PC);
 
     _R15_PC += isARM ? 4 : 2;
 
@@ -318,7 +258,7 @@ bool gba::CPU::advancedThisClock() {
 }
 
 bool gba::CPU::pipelineHasValue(){
-    return pipeline[0].type != PipelineEmpty;
+    return pipeline[0] >= 0;
 }
 
 std::pair<std::string, std::vector<int>> CPU::getNextNInstructions(int n)
@@ -413,10 +353,10 @@ std::string gba::CPU::getCurrentOpcode() {
     ARMSTATE s;
     disasm_init(&s, 0);
     if(state()==ARM){
-        disasm_arm(&s, pipeline[0].code);
+        disasm_arm(&s, static_cast<Word>(pipeline[0]));
     }
     else{
-        auto code = pipeline[0].code;
+        auto code = static_cast<Word>(pipeline[0]);
         disasm_thumb(&s, HalfWord(code), HalfWord(code >> 16));
     }
     std::string text = s.text;

@@ -396,6 +396,33 @@ void nds::Bus7::writeHalfWord(Word addr, HalfWord val)
 
 HalfWord nds::Bus7::readHalfWord(Word addr)
 {
+
+    if(addr < 0x4000){
+        return *(HalfWord*)(bios7.data() + addr);
+    }
+
+    if(addr >= 0x02000000 && addr < 0x03000000){
+        addr -= 0x02000000;
+        return *(HalfWord*)(sharedBus->mainMemory.data() + (addr % 0x40'0000));
+    }
+
+    // Shared WRAM
+    if(addr >= 0x03000000 && addr < 0x03800000){
+        const auto [m, o] = sharedBus->wramAllocationNDS7[sharedBus->wramCNT];
+        addr -= 0x03000000;
+        if(m == 0){ // keine Allokation -> Undefinierte Daten
+            return *(HalfWord*)(arm7WRAM.data() + (addr % 0x10000));
+        }
+        else{
+            return *(HalfWord*)(sharedBus->sharedWRAM.data() + (o + (addr % m)));
+        }
+    }
+
+    if(addr >= 0x03800000 && addr < 0x04000000){
+        const auto o = (addr - 0x03800000) % 0x10000;
+        return *(HalfWord*)(arm7WRAM.data() + o);
+    }
+
     const HalfWord A1 = readByteFromWide(addr);
     const HalfWord A2 = readByteFromWide(addr + 1);
     return A1 | (A2 << 8);
@@ -418,6 +445,32 @@ Word nds::Bus7::readWord(Word addr)
 {
     if(addr == 0x4100000){
         return sharedBus->ipc->readFIFORECV(false);
+    }
+
+    if(addr < 0x4000){
+        return *(Word*)(bios7.data() + addr);
+    }
+
+    if(addr >= 0x02000000 && addr < 0x03000000){
+        addr -= 0x02000000;
+        return *(Word*)(sharedBus->mainMemory.data() + (addr % 0x40'0000));
+    }
+
+    // Shared WRAM
+    if(addr >= 0x03000000 && addr < 0x03800000){
+        const auto [m, o] = sharedBus->wramAllocationNDS7[sharedBus->wramCNT];
+        addr -= 0x03000000;
+        if(m == 0){ // keine Allokation -> Undefinierte Daten
+            return *(Word*)(arm7WRAM.data() + (addr % 0x10000));
+        }
+        else{
+            return *(Word*)(sharedBus->sharedWRAM.data() + (o + (addr % m)));
+        }
+    }
+
+    if(addr >= 0x03800000 && addr < 0x04000000){
+        const auto o = (addr - 0x03800000) % 0x10000;
+        return *(Word*)(arm7WRAM.data() + o);
     }
 
     const Word A1 = readByteFromWide(addr);

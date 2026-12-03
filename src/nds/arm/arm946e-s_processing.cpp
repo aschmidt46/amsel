@@ -103,7 +103,7 @@ void CPU::writeWordUnaligned(Word addr, Word val)
 void CPU::advanceCPU(const bool interruptPending, const bool IME)
 {
     // Die Pipeline MUSS gefüllt sein, bevor IRQ beginnt
-    if((pipeline[0].type == PipelineEmpty) || (pipeline[1].type == PipelineEmpty)){
+    if((pipeline[0] < 0) || (pipeline[1] < 0)){
         if(state() == ARM)
             advancePipeline<true, false>();
         else
@@ -159,7 +159,7 @@ void CPU::clock(const bool interruptPending, const bool IME) {
     if(this->remainingCycles <= 0){
         //Debugging
         if(debug){
-            if(pipeline[0].type != PipelineEmpty){
+            if(pipeline[0] >= 0){
                 circular[circularIndex] = {_R15_PC - (state() == ARM ? 8 : 4), state()};
                 incrementCircular();
             }
@@ -190,13 +190,13 @@ bool CPU::pollInterrupts(const bool interruptPending, const bool IME)
 
 bool CPU::pipelineIsSaturated()
 {
-    return pipeline[0].type != PipelineEmpty && pipeline[1].type != PipelineEmpty;
+    return pipeline[0] >= 0 && pipeline[1] >= 0;
 }
 
 void CPU::flushPipeline()
 {
-    this->pipeline[1] = {PipelineEmpty, 0};
-    this->pipeline[0] = {PipelineEmpty, 0};
+    this->pipeline[1] = -1;
+    this->pipeline[0] = -1;
 }
 
 void CPU::addCycles(size_t cycles)
@@ -219,12 +219,12 @@ void nds::CPU::enterHaltMode()
 template<bool isARM, bool testMode>
 void CPU::advancePipeline()
 {
-    if(pipeline[1].type != PipelineEmpty){
+    if(pipeline[1] >= 0){
         pipeline[0] = pipeline[1];
     }
-    else pipeline[0] = {PipelineEmpty, 0};
+    else pipeline[0] = -1;
 
-    pipeline[1] = isARM ? decodeInstruction(this->readWord(_R15_PC)) : decodeInstruction(this->readHalfWord(_R15_PC));
+    pipeline[1] = isARM ? this->readWord(_R15_PC) : this->readHalfWord(_R15_PC);
     _R15_PC += isARM ? 4 : 2;
 }
 
@@ -233,7 +233,7 @@ bool CPU::advancedThisClock() {
 }
 
 bool CPU::pipelineHasValue(){
-    return pipeline[0].type != PipelineEmpty;
+    return pipeline[0] >= 0;
 }
 
 std::pair<std::string, std::vector<int>> CPU::getNextNInstructions(int n)
@@ -328,10 +328,10 @@ std::string CPU::getCurrentOpcode() {
     ARMSTATE s;
     disasm_init(&s, 0);
     if(state()==ARM){
-        disasm_arm(&s, pipeline[0].code);
+        disasm_arm(&s, static_cast<Word>(pipeline[0]));
     }
     else{
-        auto code = pipeline[0].code;
+        auto code = static_cast<Word>(pipeline[0]);
         disasm_thumb(&s, HalfWord(code), HalfWord(code >> 16));
     }
     std::string text = s.text;

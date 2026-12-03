@@ -111,13 +111,13 @@ namespace gba{
         static const                    //  ..____'0000'1___'____'____'____'1001'____
         Word mask_MultiplyAccumulateL =     0b0000'1111'1000'0000'0000'0000'1111'0000;
         static const
-        Word form_BranchAndExchange =       0b0000'0001'0010'1111'1111'1111'0001'0000;
+        Word form_BranchAndExchange =       0b0000'0001'0010'0000'0000'0000'0001'0000;
         static const                    //  ..____'0001'0010'1111'1111'1111'0001'____
-        Word mask_BranchAndExchange =       0b0000'1111'1111'1111'1111'1111'1111'0000;
+        Word mask_BranchAndExchange =       0b0000'1111'1111'0000'0000'0000'1111'0000;
         static const
         Word form_SingleDataSwap =          0b0000'0001'0000'0000'0000'0000'1001'0000;
         static const                    //  ..____'0001'0_00'____'____'0000'1001'____
-        Word mask_SingleDataSwap =          0b0000'1111'1011'0000'0000'1111'1111'0000;
+        Word mask_SingleDataSwap =          0b0000'1111'1011'0000'0000'0000'1111'0000;
         static const
         Word form_DataTransferSignHDW =     0b0000'0000'0000'0000'0000'0000'1001'0000; // Data Transfer Signed + Halfword + Double Word
         static const                    //  ..____'000_'____'____'____'____'1__1'____
@@ -277,10 +277,15 @@ namespace gba{
             ThumbLongBranchWithLink,
             PipelineEmpty,
         };
+
+        class CPU;
+
+        typedef bool (CPU::*InstructionHandler)(Word);
     
         struct InstructionInfo {
             InstructionType type = PipelineEmpty;
             Word code;
+            InstructionHandler handler = nullptr;
         };
 }
 

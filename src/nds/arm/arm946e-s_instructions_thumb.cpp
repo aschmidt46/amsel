@@ -307,5 +307,8 @@ bool CPU::executeThumbLongBranchWithLink(Word instruction)
 
 bool nds::CPU::executeThumbBranchExchange(Word instruction)
 {
+    if(instruction & 1){
+        std::cout << "THUMB UNDEF\n";
+    }
     return executeThumbLongBranchWithLink(instruction);
 }

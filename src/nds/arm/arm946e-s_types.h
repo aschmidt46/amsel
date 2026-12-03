@@ -111,13 +111,13 @@ namespace nds{
         static const                    //  ..____'0000'1___'____'____'____'1001'____
         Word mask_MultiplyAccumulateL =     0b0000'1111'1000'0000'0000'0000'1111'0000;
         static const
-        Word form_BranchAndExchange =       0b0000'0001'0010'1111'1111'1111'0001'0000;
+        Word form_BranchAndExchange =       0b0000'0001'0010'0000'0000'0000'0001'0000;
         static const                    //  ..____'0001'0010'1111'1111'1111'00_1'____
-        Word mask_BranchAndExchange =       0b0000'1111'1111'1111'1111'1111'1101'0000;
+        Word mask_BranchAndExchange =       0b0000'1111'1111'0000'0000'0000'1101'0000;
         static const
         Word form_SingleDataSwap =          0b0000'0001'0000'0000'0000'0000'1001'0000;
         static const                    //  ..____'0001'0_00'____'____'0000'1001'____
-        Word mask_SingleDataSwap =          0b0000'1111'1011'0000'0000'1111'1111'0000;
+        Word mask_SingleDataSwap =          0b0000'1111'1011'0000'0000'0000'1111'0000;
         static const
         Word form_DataTransferSignHDW =     0b0000'0000'0000'0000'0000'0000'1001'0000; // Data Transfer Signed + Halfword + Double Word
         static const                    //  ..____'000_'____'____'____'____'1__1'____
@@ -166,13 +166,13 @@ namespace nds{
         static const                    //  ..1110'0001'0010'____'____'____'0111'____
         Word mask_BKPT =                    0b1111'1111'1111'0000'0000'0000'1111'0000;
         static const
-        Word form_CountLeadingZeros =       0b0000'0001'0110'1111'0000'1111'0001'0000;
+        Word form_CountLeadingZeros =       0b0000'0001'0110'0000'0000'0000'0001'0000;
         static const                    //  ..____'0001'0110'1111'____'1111'0001'____
-        Word mask_CountLeadingZeros =       0b0000'1111'1111'1111'0000'1111'1111'0000;
+        Word mask_CountLeadingZeros =       0b0000'1111'1111'0000'0000'0000'1111'0000;
         static const
         Word form_QALU =                    0b0000'0001'0000'0000'0000'0000'0101'0000;
         static const                    //  ..____'0001'0__0'____'____'0000'0101'____
-        Word mask_QALU =                    0b0000'1111'1001'0000'0000'1111'1111'0000;
+        Word mask_QALU =                    0b0000'1111'1001'0000'0000'0000'1111'0000;
         static const
         Word form_MulHalfArm9 =             0b0000'0001'0000'0000'0000'0000'1000'0000;
         static const                    //  ..____'0001'0__0'____'____'____'1__0'____
@@ -275,11 +275,11 @@ namespace nds{
         static const
         Word formT_BLXArm9 =                    0b1110'1000'0000'0000;
         static const                    //      ..1110'1___'____'___0
-        Word maskT_BLXArm9 =                    0b1111'1000'0000'0001;
+        Word maskT_BLXArm9 =                    0b1111'1000'0000'0000;
         static const
-        Word formT_UndefArm9_2 =                0b1110'1000'0000'0001;
+        Word formT_UndefArm9_2 =                0b1110'1000'0000'0000;
         static const                    //      ..1110'1___'____'___1
-        Word maskT_UndefArm9_2 =                0b1111'1000'0000'0001;
+        Word maskT_UndefArm9_2 =                0b1111'1000'0000'0000;
     
     
         enum InstructionType : Word {
@@ -324,10 +324,15 @@ namespace nds{
             ThumbBranchExchange,
             PipelineEmpty,
         };
+
+        class CPU;
+
+        typedef bool (CPU::*InstructionHandler)(Word);
     
         struct InstructionInfo {
             InstructionType type = PipelineEmpty;
             Word code;
+            InstructionHandler handler = nullptr;
         };
 }
 

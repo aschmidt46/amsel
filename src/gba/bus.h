@@ -26,7 +26,7 @@ enum BackupType{
 };
 
 namespace gba{
-    class Bus final : public IBus<InstructionInfo>, virtual public std::enable_shared_from_this<Bus>{
+    class Bus final : public IBus, virtual public std::enable_shared_from_this<Bus>{
 
         bool missingBios = false;
 

@@ -13,7 +13,7 @@
 namespace nds{
     class SharedBus;
 
-    class Bus7 : public gba::IBus<gba::InstructionInfo>{
+    class Bus7 : public gba::IBus{
         
         size_t clocks = 0;
         

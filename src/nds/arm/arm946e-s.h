@@ -4,12 +4,12 @@
 #include <string>
 #include <memory>
 #include <vector>
+#include <array>
 #include "arm946e-s_types.h"
 #include "cp15.h"
 
 
 namespace gba{
-    template<typename T>
     class IBus;
 }
 
@@ -95,12 +95,12 @@ namespace nds{
         
         
         // Pipeline Zustand
-        InstructionInfo pipeline[2] = {};
+        int64_t pipeline[2] = {-1,-1};
         
         size_t remainingCycles = 0; // Extreme Vereinfachung, muss ich ändern
 
 
-        gba::IBus<InstructionInfo>* bus;
+        gba::IBus* bus;
 
         bool shouldFlush = false;
             
@@ -119,6 +119,9 @@ namespace nds{
         static InstructionInfo decodeInstructionTHUMB(Word code);
         static std::string printInstructionType(InstructionType t);
         bool executeInstruction();
+
+        std::array<InstructionHandler, 4096> armTable{nullptr};
+        std::array<InstructionHandler, 256> thumbTable{nullptr};
         
         // ARM
         // return -> Sprung ja nein
@@ -176,7 +179,7 @@ namespace nds{
         public:
         CPU(bool skipBios = true);
         std::ofstream outs;
-        CPU(gba::IBus<InstructionInfo>* bus, CP15* cp15) : CPU(false){
+        CPU(gba::IBus* bus, CP15* cp15) : CPU(false){
             this->bus = bus;
             this->cp15 = cp15;
             this->outs = std::ofstream("arm9log.txt");
@@ -213,10 +216,6 @@ namespace nds{
         template<bool isARM, bool testMode>
         void advancePipeline();
         void addCycles(size_t cycles);
-        size_t armCacheSize = 0;
-        size_t thumbCacheSize = 0;
-        size_t armCacheSizeBIOS = 0;
-        size_t thumbCacheSizeBIOS = 0;
 
 
         // Debug

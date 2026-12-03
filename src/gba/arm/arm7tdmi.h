@@ -5,11 +5,11 @@
 #include <memory>
 #include "../ibus.h"
 #include <vector>
+#include <array>
 #include "arm7tdmi_types.h"
 
 namespace gba{
 
-    template<typename T>
     class IBus;
 
     inline uint32_t sign_extend_n_32(uint32_t x, uint32_t bits) {
@@ -115,12 +115,12 @@ namespace gba{
         
         
         // Pipeline Zustand
-        InstructionInfo pipeline[2] = {};
+        int64_t pipeline[2] = {-1,-1};
         
         size_t remainingCycles = 0; // Extreme Vereinfachung, muss ich ändern
 
 
-        IBus<InstructionInfo>* bus;
+        IBus* bus;
 
         bool shouldFlush = false;
             
@@ -137,6 +137,9 @@ namespace gba{
         static InstructionInfo decodeInstructionTHUMB(Word code);
         static std::string printInstructionType(InstructionType t);
         bool executeInstruction();
+
+        std::array<InstructionHandler, 4096> armTable{nullptr};
+        std::array<InstructionHandler, 256> thumbTable{nullptr};
         
         // ARM
         // return -> Sprung ja nein
@@ -186,7 +189,7 @@ namespace gba{
         std::ofstream outs;
         public:
         CPU(bool skipBios = true);
-        CPU(IBus<InstructionInfo>* bus, bool skipBios = true) : CPU(skipBios){
+        CPU(IBus* bus, bool skipBios = true) : CPU(skipBios){
             this->bus = bus;
             this->outs = std::ofstream("arm7log.txt");
         };
@@ -227,10 +230,6 @@ namespace gba{
         template<bool isARM, bool testMode>
         void advancePipeline();
         void addCycles(size_t cycles);
-        size_t armCacheSize = 0;
-        size_t thumbCacheSize = 0;
-        size_t armCacheSizeBIOS = 0;
-        size_t thumbCacheSizeBIOS = 0;
 
 
         // Debug
