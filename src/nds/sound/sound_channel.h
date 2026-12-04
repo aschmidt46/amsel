@@ -1,0 +1,61 @@
+#pragma once
+#include "../bus_types.h"
+
+namespace nds{
+
+    union SOUNDXCNT_T{
+        struct{
+            Word volMul : 7;
+            Word _unused0 : 1;
+            Word volDiv : 2;
+            Word _unused1 : 5;
+            Word hold : 1;
+            Word panning : 7;
+            Word _unused2 : 1;
+            Word waveDuty : 3;
+            Word repeatMode : 2;
+            Word format : 2;
+            Word startStatus : 1;
+        } state;
+        Word raw;
+    };
+    constexpr Word sndxcntMask = ~((1u << 7) | (31u << 10) | (1u << 23));
+
+    class SharedBus;
+
+
+    class SoundChannel{
+        int index = 0;
+        SOUNDXCNT_T control{.raw = 0};
+        Word sourceAddr = 0;
+        HalfWord timer = 0;
+        HalfWord loopStart = 0; // in words
+        SharedBus* bus = nullptr;
+
+        // "The number of samples for N words is 4*N PCM8 samples, 2*N PCM16 samples, or 8*(N-1) ADPCM samples (the first word containing the ADPCM header). The Sound Length is not used in PSG mode."
+        Word length = 0;
+
+        Word currentAddr = 0;
+
+        int64_t remainingLength = 0;
+
+        bool oddADPCMSample = false;
+        int32_t lastADPCM = 0;
+        int32_t lastTableIndex = 0;
+        
+        
+        public:
+        float sample = 0.0f;
+        // Nicht ausversehen doppelt schedulen
+        bool scheduled = false;
+        SoundChannel(){};
+        SoundChannel(int index, SharedBus* bptr) : index(index), bus(bptr){};
+
+        void onWrite(Word reg, Byte val);
+        Byte onRead(Word reg);
+
+        void clock();
+        void reschedule();
+        float getADPCMSample();
+    };
+}

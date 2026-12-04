@@ -80,6 +80,11 @@ src/nds/peripheral/flash.cpp
 src/nds/peripheral/rtc.h
 src/nds/peripheral/rtc.cpp
 
+src/nds/sound/sound_controller.h
+src/nds/sound/sound_controller.cpp
+src/nds/sound/sound_channel.h
+src/nds/sound/sound_channel.cpp
+
 src/console/console.h
 src/console/nds_implementation.h src/console/nds_implementation.cpp
 )

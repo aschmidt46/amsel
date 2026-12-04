@@ -60,7 +60,7 @@ void nds::NDS::clock()
     // bus->clock();
     size_t cycles = bus->tick();
 
-    audioTime += cycles * audioTimePerGBAClock;
+    audioTime += cycles * audioTimePerNDSClock;
     if(audioTime >= audioTimePerSystemSample){
         audioTime -= audioTimePerSystemSample;
         auto [l, r] = bus->getSample();

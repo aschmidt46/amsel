@@ -17,5 +17,6 @@ namespace nds{
         NDSEVENT_SPITransferComplete,
         NDSEVENT_AUXSPITransferComplete,
         NDSEVENT_GameCardStopBlock,
+        NDSEVENT_ClockSoundChannel,
     };
 }

@@ -162,21 +162,8 @@ void nds::Bus7::writeByteFromWide(Word addr, Byte val)
         POWCNT2 = val & 0b11;
     }
 
-    else if(addr >= 0x04000400 && addr < 0x04000500){
-        audioStub[addr - 0x04000400] = val;
-    }
-
-    else if(addr == 0x04000500){
-        SOUNDCNTSTUB = (SOUNDCNTSTUB & 0xFF00) | (val);
-    }
-    else if(addr == 0x04000501){
-        SOUNDCNTSTUB = (SOUNDCNTSTUB & 0x00FF) | (HalfWord(val) << 8);
-    }
-    else if(addr == 0x4000504){
-        SOUNDBIASSTUB = (SOUNDBIASSTUB & 0xFF00) | val;
-    }
-    else if(addr == 0x4000505){
-        SOUNDBIASSTUB = (SOUNDBIASSTUB & 0x00FF) | (HalfWord(val & 0b11) << 8);
+    else if(addr >= 0x04000400 && addr < 0x04000520){
+        sound.onWrite(addr, val);
     }
 
     // Gamecart
@@ -343,22 +330,8 @@ Byte nds::Bus7::readByteFromWide(Word addr)
         return BIOSPROT.OnReadByte(addr);
     }
 
-    if(addr >= 0x04000400 && addr < 0x04000500){
-        return 0;
-        return audioStub[addr - 0x04000400];
-    }
-
-    if(addr == 0x04000500){
-        return SOUNDCNTSTUB;
-    }
-    if(addr == 0x04000501){
-        return SOUNDCNTSTUB >> 8;
-    }
-    if(addr == 0x4000504){
-        return SOUNDBIASSTUB;
-    }
-    if(addr == 0x4000505){
-        return SOUNDBIASSTUB >> 8;
+    if(addr >= 0x04000400 && addr < 0x04000520){
+        return sound.onRead(addr);
     }
 
     // Gamecart

@@ -18,7 +18,7 @@ namespace nds{
     class NDS{
         double audioTime = 0;
         const double sampleRate = 20000;
-        const double audioTimePerGBAClock = 1.0 / (16777918.08 / 25.0f);
+        const double audioTimePerNDSClock = 1.0 / (16777918.08 * 2);
         const double audioTimePerSystemSample = 1.0 / sampleRate;
         double audioSampleL = 0;
         double audioSampleR = 0;

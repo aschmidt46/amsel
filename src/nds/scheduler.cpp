@@ -63,6 +63,10 @@ void gba::Scheduler<nds::EventType,nds::SharedBus>::handleEvent()
         case NDSEVENT_AUXSPITransferComplete:
             bus->gameCart.completeTransfer();
             return;
+        case NDSEVENT_ClockSoundChannel:
+            // hier scheduled flag ausschalten?
+            bus->bus7->sound.clockChannel(e.args.index);
+            return;
     }
     // std::cout << "dealt.\n";
 }

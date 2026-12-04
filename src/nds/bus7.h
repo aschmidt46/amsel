@@ -8,6 +8,7 @@
 #include "peripheral/dma.h"
 #include "peripheral/spi.h"
 #include "peripheral/rtc.h"
+#include "sound/sound_controller.h"
 
 
 namespace nds{
@@ -28,10 +29,7 @@ namespace nds{
         gba::GeneralPurpose32 IME;
         void setInterruptPending();
         
-        HalfWord SOUNDCNTSTUB = 0;
-        HalfWord SOUNDBIASSTUB = 0;
         HalfWord RCNT = 0;
-        std::array<Byte, 0x100> audioStub = {};
 
         std::array<Byte, 0x8000> wifi = {};
                 
@@ -41,6 +39,7 @@ namespace nds{
         std::vector<std::string> breakpointsOP;
         std::array<Timer<Bus7>, 4> timers;
         std::array<DMAChannel<Bus7>, 4> dma;
+        SoundController sound;
         Byte exMem06 = 0;
         Byte POSTFLG = 0;
         Byte POWCNT2 = 1;
@@ -50,7 +49,7 @@ namespace nds{
         gba::CPU cpu;
         SPI spi;
         std::unique_ptr<RTC> rtc = nullptr;
-        Bus7(SharedBus* sb) : sharedBus(sb), arm7WRAM(0x10000, 0), IME(0x4000208), BIOSPROT(0x4000308){};
+        Bus7(SharedBus* sb) : sharedBus(sb), arm7WRAM(0x10000, 0), IME(0x4000208), sound(sb), BIOSPROT(0x4000308){};
         void init();
         void writeByte(Word addr, Byte val);
         Byte readByte(Word addr);

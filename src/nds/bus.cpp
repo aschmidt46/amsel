@@ -262,7 +262,7 @@ uint32_t *nds::SharedBus::accessFramebuffer()
 
 std::pair<float, float> nds::SharedBus::getSample()
 {
-    return {0,0};
+    return bus7->sound.getSample();
 }
 
 void nds::SharedBus::clock()
