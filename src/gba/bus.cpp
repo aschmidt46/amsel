@@ -581,7 +581,7 @@ void gba::Bus::writeHalfWord(Word addr, HalfWord val)
             return;
         }
     
-        else if(addr >= 0x0D00'0000 && addr < 0x0E00'0000 && gamePak.size() < 0x1000000){ // gamepak < 16MB
+        else if(addr >= 0x0D00'0000 && addr < 0x0E00'0000 && gamePak.size() <= 0x1000000){ // gamepak < 16MB
             eeprom->OnWrite(val);
             return;
         }
@@ -606,7 +606,7 @@ HalfWord gba::Bus::readHalfWord(Word addr)
             return eeprom->OnRead();
         }
     
-        else if(addr >= 0x0D00'0000 && addr < 0x0E00'0000 && gamePak.size() < 0x1000000){ // gamepak < 16MB
+        else if(addr >= 0x0D00'0000 && addr < 0x0E00'0000 && gamePak.size() <= 0x1000000){ // gamepak < 16MB
             return eeprom->OnRead();
         }
     }
@@ -656,7 +656,7 @@ void gba::Bus::writeWord(Word addr, Word val)
             return;
         }
     
-        else if(addr >= 0x0D00'0000 && addr < 0x0E00'0000 && gamePak.size() < 0x1000000){ // gamepak < 16MB
+        else if(addr >= 0x0D00'0000 && addr < 0x0E00'0000 && gamePak.size() <= 0x1000000){ // gamepak < 16MB
             eeprom->OnWrite(val);
             return;
         }
@@ -683,7 +683,7 @@ Word gba::Bus::readWord(Word addr)
             return eeprom->OnRead();
         }
     
-        else if(addr >= 0x0D00'0000 && addr < 0x0E00'0000 && gamePak.size() < 0x1000000){ // gamepak < 16MB
+        else if(addr >= 0x0D00'0000 && addr < 0x0E00'0000 && gamePak.size() <= 0x1000000){ // gamepak < 16MB
             return eeprom->OnRead();
         }
     }

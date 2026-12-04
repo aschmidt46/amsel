@@ -10,6 +10,8 @@
 
 namespace nds{
 
+    constexpr size_t maxConsecutiveCycles = 64;
+
     class SharedBus{
         bool halted = false;
         public:
@@ -84,6 +86,7 @@ namespace nds{
 
         std::pair<float, float> getSample();
         void clock();
+        size_t tick();
         void press(int i);
         void release(int i);
 

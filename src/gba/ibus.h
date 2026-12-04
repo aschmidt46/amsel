@@ -15,6 +15,7 @@ namespace gba{
 
     class IBus{
         public:
+        bool interruptPending = false;
         virtual ~IBus(){};
         OpenBusData openBus = {};
         virtual void writeByte(Word addr, Byte val) = 0;

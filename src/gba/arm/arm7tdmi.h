@@ -219,6 +219,7 @@ namespace gba{
             _R13_SVC = 0x380FFC0;
         }
 
+        void runFor(bool interruptPending, size_t cycles);
         void clock();
         bool pollInterrupts();
         inline void enterHaltMode(){

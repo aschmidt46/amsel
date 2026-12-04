@@ -426,10 +426,10 @@ std::string CPU::printInstructionType(InstructionType t){
 
 bool CPU::executeInstruction()
 {
-    if(registerMap[mode()][R1] == nullptr){
-        bus->setHalt();
-        return false;
-    }
+    // [[unlikely]] if(registerMap[mode()][R1] == nullptr){
+    //     bus->setHalt();
+    //     return false;
+    // }
     // auto catastrophicExit = [&](int num){
     //     std::cout << "KATASTROPHE: Fall " << num << " ist eingetreten!\n";
     //     // throw "ERROR";
@@ -441,13 +441,13 @@ bool CPU::executeInstruction()
     if(this->pipeline[0] >= 0){
         const Word code = pipeline[0];
         Condition cond = (Condition)((code & 0xF0000000) >> 28);
-        if(startLogging && (mode() == System || mode() == User)){
-            outs << "(x0: " << getHex0x(_R0, 8) << ") " << "(x1: " << getHex0x(_R1, 8) << ") " << "(x2: " << getHex0x(_R2, 8) << ") " << "(x3: " << getHex0x(_R3, 8) << ") " << "(x4: " << getHex0x(_R4, 8) << ") " << "(x5: " << getHex0x(_R5, 8) << ") "
-            << "(x6: " << getHex0x(_R6, 8) << ") " << "(x7: " << getHex0x(_R7, 8) << ") " << "(x7: " << getHex0x(_R8, 8) << ") " << "(x9: " << getHex0x(_R9, 8) << ") " << "(x10: " << getHex0x(_R10, 8) << ") "
-            << "(x11: " << getHex0x(_R11, 8) << ") " << "(x12: " << getHex0x(_R12, 8) << ") " << "(x13: " << getHex0x(*registerMap[mode()][R13], 8) << ") " << "(x14: " << getHex0x(*registerMap[mode()][R14], 8) << ") "
-            << (state() == ARM ? "(arm)" : "(thumb)") << getHex0x((_R15_PC - 8) & ~0b11u, 8) << ":\t" << getDisassembly(code, _R15_PC - 8) << "\n";
-            outs.flush();
-        }
+        // if(startLogging && (mode() == System || mode() == User)){
+        //     outs << "(x0: " << getHex0x(_R0, 8) << ") " << "(x1: " << getHex0x(_R1, 8) << ") " << "(x2: " << getHex0x(_R2, 8) << ") " << "(x3: " << getHex0x(_R3, 8) << ") " << "(x4: " << getHex0x(_R4, 8) << ") " << "(x5: " << getHex0x(_R5, 8) << ") "
+        //     << "(x6: " << getHex0x(_R6, 8) << ") " << "(x7: " << getHex0x(_R7, 8) << ") " << "(x7: " << getHex0x(_R8, 8) << ") " << "(x9: " << getHex0x(_R9, 8) << ") " << "(x10: " << getHex0x(_R10, 8) << ") "
+        //     << "(x11: " << getHex0x(_R11, 8) << ") " << "(x12: " << getHex0x(_R12, 8) << ") " << "(x13: " << getHex0x(*registerMap[mode()][R13], 8) << ") " << "(x14: " << getHex0x(*registerMap[mode()][R14], 8) << ") "
+        //     << (state() == ARM ? "(arm)" : "(thumb)") << getHex0x((_R15_PC - 8) & ~0b11u, 8) << ":\t" << getDisassembly(code, _R15_PC - 8) << "\n";
+        //     outs.flush();
+        // }
         // if(_R15_PC == 0x2001d6c) bus->setHalt();
         // for(int i= 0; i < 15; i++){
         //     if(*registerMap[User][i] == 0x22acbc4){
@@ -509,14 +509,7 @@ bool CPU::executeInstruction()
 
 
         if(this->state() == ARM){
-            // ARMSTATE s;
-            // disasm_init(&s, DISASM_ADDRESS | DISASM_INSTR);
-            // s.address = _R15_PC;
-            // disasm_arm(&s, info.code);
-            // std::cout << getHex(_R15_PC-8, 8) << "\n";
-            // std::cout << s.text << "\n";
-            // disasm_cleanup(&s);
-            if(this->checkCondition(cond)){
+            if(cond == AL || this->checkCondition(cond)){
                 const Word index = ((code & 0xF0) >> 4) | ((code >> 16) & 0xFF0);
                 return (this->*armTable[index])(code);
             }
@@ -702,41 +695,6 @@ CPU::CPU(bool skipBios)
         thumbTable[i] = decodeInstructionTHUMB(instruction).handler;
     }
 
-}
-
-bool CPU::checkCondition(Condition c) const
-{
-    switch(c){
-        case EQ: return _CPSR.state.Z == 1;
-        case NE: return _CPSR.state.Z == 0;
-        case CS: return _CPSR.state.C == 1;
-        case CC: return _CPSR.state.C == 0;
-        case MI: return _CPSR.state.N == 1;
-        case PL: return _CPSR.state.N == 0;
-        case VS: return _CPSR.state.V == 1;
-        case VC: return _CPSR.state.V == 0;
-        case HI: {
-                return _CPSR.state.C == 1 && _CPSR.state.Z == 0;
-            }
-        case LS: {
-                return _CPSR.state.C == 0 || _CPSR.state.Z == 1;
-            }
-        case GE: {
-                return _CPSR.state.N == _CPSR.state.V;
-            }
-        case LT: {
-                return _CPSR.state.N != _CPSR.state.V;
-            }
-        case GT: {
-                return _CPSR.state.Z == 0 && (_CPSR.state.N == _CPSR.state.V);
-            }
-        case LE: {
-                return _CPSR.state.Z == 1 || (_CPSR.state.N != _CPSR.state.V);
-            }
-        case AL: return true;
-        case NV: return true;
-    }
-    return false;
 }
 
 std::string CPU::getDisassembly(Word code, Word pc){

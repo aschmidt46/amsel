@@ -90,7 +90,39 @@ namespace nds{
         void writeHalfWordUnaligned(Word addr, HalfWord val);
         void writeWord(Word addr, Word val);
         void writeWordUnaligned(Word addr, Word val);
-        bool checkCondition(Condition c) const;
+        inline bool checkCondition(Condition c) const{
+            switch(c){
+                case EQ: return _CPSR.state.Z == 1;
+                case NE: return _CPSR.state.Z == 0;
+                case CS: return _CPSR.state.C == 1;
+                case CC: return _CPSR.state.C == 0;
+                case MI: return _CPSR.state.N == 1;
+                case PL: return _CPSR.state.N == 0;
+                case VS: return _CPSR.state.V == 1;
+                case VC: return _CPSR.state.V == 0;
+                case HI: {
+                        return _CPSR.state.C == 1 && _CPSR.state.Z == 0;
+                    }
+                case LS: {
+                        return _CPSR.state.C == 0 || _CPSR.state.Z == 1;
+                    }
+                case GE: {
+                        return _CPSR.state.N == _CPSR.state.V;
+                    }
+                case LT: {
+                        return _CPSR.state.N != _CPSR.state.V;
+                    }
+                case GT: {
+                        return _CPSR.state.Z == 0 && (_CPSR.state.N == _CPSR.state.V);
+                    }
+                case LE: {
+                        return _CPSR.state.Z == 1 || (_CPSR.state.N != _CPSR.state.V);
+                    }
+                // case AL: return true;
+                case NV: return true;
+                default: return false;
+            }
+        };
         
         
         
@@ -208,6 +240,7 @@ namespace nds{
             _R12 = val;
         }
 
+        void runFor(bool interruptPending, bool IME, size_t cycles);
         void clock(const bool interruptPending, const bool IME);
         bool pollInterrupts(const bool interruptPending, const bool IME);
 

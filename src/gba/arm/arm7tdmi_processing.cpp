@@ -155,6 +155,22 @@ void gba::CPU::advanceCPUToNextValidState()
     } while(!pipelineIsSaturated());
 }
 
+void gba::CPU::runFor(bool interruptPending, size_t cycles)
+{
+    size_t budget = std::min(cycles, remainingCycles);
+    remainingCycles -= budget;
+    cycles -= budget;
+    if(!haltMode || interruptPending){
+        while(cycles > 0){
+            advanceCPU();
+            budget = std::min(cycles, remainingCycles);
+            remainingCycles -= budget;
+            cycles -= budget;
+            if(budget == 0) cycles--;
+        }
+    }
+}
+
 void gba::CPU::clock() {
     if(this->remainingCycles <= 0){
         //Debugging

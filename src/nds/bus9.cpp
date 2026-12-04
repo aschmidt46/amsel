@@ -456,6 +456,21 @@ HalfWord nds::Bus9::readHalfWord(Word addr, bool isDMA)
 
 void nds::Bus9::writeWord(Word addr, Word val, bool isDMA)
 {
+    // Schneller Weg für Häufig benutzte Regionen (Instruction Fetch)
+    if(!isDMA){
+        if(cp15.itcmIsEnabled() && !cp15.itcmIsLoadMode() && addr < cp15.itcmEnd){
+            const auto m = addr % 0x8000;
+            *(Word*)(itcm.data() + m) = val;
+            return;
+        }
+        if(cp15.dtcmIsEnabled() && !cp15.dtcmIsLoadMode() && addr >= cp15.dtcmBase && addr < cp15.dtcmEnd){
+            addr -= cp15.dtcmBase;
+            const auto m = addr % 0x4000;
+            *(Word*)(dtcm.data() + m) = val;
+            return;
+        }
+    }
+    
     if(addr == 0x4000188){
         sharedBus->ipc->writeFIFOSEND(true, val);
     }

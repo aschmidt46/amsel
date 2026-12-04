@@ -13,10 +13,10 @@ set(CMAKE_CXX_STANDARD_REQUIRED TRUE)
 #add_compile_options(-fsanitize=address)
 #add_link_options(-fsanitize=address)
 
-set(CMAKE_CXX_FLAGS_DEBUG "-g")
-set(CMAKE_CXX_FLAGS_RELEASE "-O2")
-set(CMAKE_C_FLAGS_DEBUG "-g")
-set(CMAKE_C_FLAGS_RELEASE "-O2")
+set(CMAKE_CXX_FLAGS_DEBUG "-g -fno-strict-aliasing")
+set(CMAKE_CXX_FLAGS_RELEASE "-O2 -fno-strict-aliasing")
+set(CMAKE_C_FLAGS_DEBUG "-g -fno-strict-aliasing")
+set(CMAKE_C_FLAGS_RELEASE "-O2 -fno-strict-aliasing")
 
 
 

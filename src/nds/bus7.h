@@ -15,9 +15,9 @@ namespace nds{
 
     class Bus7 : public gba::IBus{
         
-        size_t clocks = 0;
         
         public:
+        size_t clocks = 0;
         SharedBus* sharedBus;
         std::vector<Byte> bios7;
         private:
@@ -26,7 +26,6 @@ namespace nds{
         Word IE = 0;
         Word IF = 0;
         gba::GeneralPurpose32 IME;
-        bool interruptPending = false;
         void setInterruptPending();
         
         HalfWord SOUNDCNTSTUB = 0;

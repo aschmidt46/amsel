@@ -12,7 +12,6 @@ namespace nds{
     class Bus9 : public gba::IBus{
         SharedBus* sharedBus;
         
-        size_t clocks = 0;
         
         std::vector<Byte> bios9;
         std::vector<Byte> itcm;
@@ -20,10 +19,10 @@ namespace nds{
         
         Word IE = 0;
         Word IF = 0;
-        gba::GeneralPurpose32 IME;
-        bool interruptPending = false;
-        void setInterruptPending();
         public:
+        size_t clocks = 0;
+        gba::GeneralPurpose32 IME;
+        void setInterruptPending();
         bool watchBreakpoints = false;
         std::vector<uint64_t> breakpoints;
         std::vector<std::string> breakpointsOP;

@@ -57,9 +57,10 @@ uint8_t *nds::NDS::accessFramebuffer()
 void nds::NDS::clock()
 {
     // 33 MHz
-    bus->clock();
+    // bus->clock();
+    size_t cycles = bus->tick();
 
-    audioTime += audioTimePerGBAClock;
+    audioTime += cycles * audioTimePerGBAClock;
     if(audioTime >= audioTimePerSystemSample){
         audioTime -= audioTimePerSystemSample;
         auto [l, r] = bus->getSample();

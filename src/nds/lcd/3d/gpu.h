@@ -3,7 +3,7 @@
 #include "gpu_types.h"
 #include <vector>
 #include <stack>
-#include <queue>
+#include "plf_queue.h"
 #include <atomic>
 
 namespace nds{
@@ -156,7 +156,7 @@ namespace nds{
 
 
 
-        std::queue<FIFOCommand> commandFifo;
+        plf::queue<FIFOCommand, plf::performance> commandFifo;
         size_t commandFifoSize = 0;
         Word gxFifo = 0;
         int paramsRemaining = -1;
@@ -184,6 +184,7 @@ namespace nds{
         std::array<std::atomic<int32_t>, 256 * 192> depthBuffer = {0x00FFFFFF};
         bool haltGeometry = false;
         GPU(SharedBus* bus) : bus(bus){
+            commandFifo.reserve(256);
             vertexRam.reserve(6144);
             vertexRamRender.reserve(6144);
             cmdToFunction.fill(&GPU::NOP);

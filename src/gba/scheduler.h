@@ -58,12 +58,25 @@ namespace gba{
             }
             time++;
         };
+        // für batching
+        inline void increaseTimeBy(const size_t count){
+            time+=count;
+        };
+        // für batching
+        inline void handleDueEvents(){
+            if(time >= nextEventAt){
+                clock();
+            }
+        }
         bool cpuBlocked = false;
         inline void scheduleEvent(Event<T> e){
             e.timePoint += time;
             heap.push(e);
             setNextEventTime();
         };
+        inline size_t getNextEventAt() const{
+            return nextEventAt;
+        }
         inline void clock(){
             bool tryAgain = false;
             do{

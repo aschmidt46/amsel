@@ -155,7 +155,26 @@ void CPU::advanceCPUToNextValidState()
     } while(!pipelineIsSaturated());
 }
 
-void CPU::clock(const bool interruptPending, const bool IME) {
+void nds::CPU::runFor(bool interruptPending, bool IME, size_t cycles)
+{
+    size_t budget = std::min(cycles, remainingCycles);
+    remainingCycles -= budget;
+    cycles -= budget;
+    if(!haltMode || interruptPending){
+        while(cycles > 0){
+            interruptPending = bus->interruptPending;
+            IME = bus->hasIME();
+            advanceCPU(interruptPending, IME);
+            budget = std::min(cycles, remainingCycles);
+            remainingCycles -= budget;
+            cycles -= budget;
+            if(budget == 0) cycles--;
+        }
+    }
+}
+
+void CPU::clock(const bool interruptPending, const bool IME)
+{
     if(this->remainingCycles <= 0){
         //Debugging
         if(debug){
