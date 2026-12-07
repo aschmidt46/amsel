@@ -2,6 +2,7 @@
 #include "../bus_types.h"
 #include "2d/ppu.h"
 #include "3d/gpu.h"
+#include "capture.h"
 #include <thread>
 #include "blockingconcurrentqueue.h"
 #include <variant>
@@ -64,10 +65,13 @@ namespace nds{
 
     enum PoisonPill : int{};
 
+    enum CaptureLine : int{};
+
     typedef std::variant<
         MemoryWrite,
         VRAMWrite,
         EngineCommand,
+        CaptureLine,
         PoisonPill,
         PPUAllocationBGEvent,
         PPUAllocationOBJEvent
@@ -86,6 +90,7 @@ namespace nds{
         PPU engineA;
         PPU engineB;
         GPU engine3D;
+        VideoCapture capture;
 
 
         // 0x0600'0000 - 0x0700'0000 = 1024 * 16KB

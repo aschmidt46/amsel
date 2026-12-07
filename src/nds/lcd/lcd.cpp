@@ -32,6 +32,9 @@ void nds::LCD::worker()
             if(e.allocation.ptr == nullptr && e.engine->objExtendedPalette.allocatedTo != e.allocation.allocatedTo) return;
             e.engine->objExtendedPalette = e.allocation;
         },
+        [&](const CaptureLine &e){
+            capture.capture(engineA.currentScanline);
+        },
         [&](const PoisonPill &e){
             br = true;
             queueFrameFinished = true;
@@ -83,6 +86,7 @@ void nds::LCD::init()
 {
     engineA = PPU(this, 0, false, &engine3D);
     engineB = PPU(this, 1, true, nullptr);
+    capture = VideoCapture(this);
 
     // default: LCDC mapping
     switchVramBank<0>();
@@ -103,6 +107,7 @@ void nds::LCD::renderScanline()
     // engineA.renderScanline();
     // engineB.renderScanline();
     q.enqueue(EngineCommand{.engine = &engineA, .function = &PPU::renderScanline});
+    q.enqueue(CaptureLine{});
     q.enqueue(EngineCommand{.engine = &engineB, .function = &PPU::renderScanline});
 
     if(vCount % 16 == 0){
@@ -286,6 +291,9 @@ Byte nds::LCD::readRegister(Word addr, bool isNDS9)
         return 0;
     }
 
+    if(addr >= 0x04000064 && addr < 0x04000068){
+        return capture.onRead(addr);
+    }
 
     if(addr >= 0x04000000 && addr < 0x0400006C){
         return aRegisters[addr - 0x04000000];
@@ -324,6 +332,10 @@ void nds::LCD::writeRegister(Word addr, Byte val, bool isNDS9)
 
     else if(addr >= 0x04000060 && addr < 0x04000062){ // DISP3DCNT (aktuell vollsynchron)
         engine3D.writeRegister(addr, val);
+    }
+
+    else if(addr >= 0x04000064 && addr < 0x04000068){
+        capture.onWrite(addr, val);
     }
 
     else if(addr >= 0x04000000 && addr < 0x0400006C){

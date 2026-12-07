@@ -508,6 +508,7 @@ Word PPU::seIndexFast(Word tx, Word ty, BGCNT_T bgcnt)
 
 constexpr std::array<std::pair<Word, Word>, 4> regularBgrSizes = {std::pair{256,256}, std::pair{512,256}, std::pair{256,512}, std::pair{512,512}};
 constexpr std::array<std::pair<Word, Word>, 4> affineBgrSizes =  {std::pair{128,128}, std::pair{256,256}, std::pair{512,512}, std::pair{1024,1024}};
+constexpr std::array<std::pair<Word, Word>, 4> bitmapBgrSizes =  {std::pair{128,128}, std::pair{256,256}, std::pair{512,256}, std::pair{512,512}};
 
 template <bool isAffine, bool bpp8, bool extended>
 void PPU::drawBG(const int index)
@@ -515,6 +516,7 @@ void PPU::drawBG(const int index)
     const BGCNT_T &CONTROL = BG_CNT[index];
     const int affineIndex = index - 2;
     const bool affineWrapping = CONTROL.state.DisplayAreaOverflowBG2BG3;
+    const bool isBitmap = extended && CONTROL.state.colorsPalettes; // 256 color und direct color
 
     PIXEL_T result;
     result.priority = 99;
@@ -525,11 +527,13 @@ void PPU::drawBG(const int index)
 // charblock        0	        1	        2	        3
 // screenblock	0	…	7	8	…	15	16	…	23	24	…	31
 
-    const Word screenblockSize = 0x800;
+    const Word screenblockSize = isBitmap  ? 0x4000 : 0x800;
     const Word chrblockSize = 0x4000;
-    const Word screenBaseBlock = CONTROL.state.screenBaseBlock + (isB ? 0 : (LCDCONTROL.state.screenBase * 32));
-    const Word characterBaseBlock = CONTROL.state.CHRBaseBlock + (isB ? 0 : (LCDCONTROL.state.characterBase * 4));
-    auto [bgrX, bgrY] = isAffine ? affineBgrSizes[CONTROL.state.screenSize] : regularBgrSizes[CONTROL.state.screenSize];
+    const Word screenBaseBlock = CONTROL.state.screenBaseBlock + (isB || isBitmap ? 0 : (LCDCONTROL.state.screenBase * 32));
+    const Word characterBaseBlock = CONTROL.state.CHRBaseBlock + (isB || isBitmap ? 0 : (LCDCONTROL.state.characterBase * 4));
+    auto [bgrX, bgrY] = isAffine ? (
+            isBitmap ? bitmapBgrSizes[CONTROL.state.screenSize] : affineBgrSizes[CONTROL.state.screenSize]
+    ) : regularBgrSizes[CONTROL.state.screenSize];
     Byte* entries = lcd->vramSync.data() + lcd->getVramOffset(isB ? 0x200000 : 0) + (screenBaseBlock * screenblockSize); // BG Vram bei 0x06000000 (A) und 0x06200000 (B)
     Byte* chrEntries = lcd->vramSync.data() + lcd->getVramOffset(isB ? 0x200000 : 0) + (characterBaseBlock * chrblockSize);
     const Word tileWidth = bpp8 ? 0x40 : 0x20;
@@ -589,10 +593,12 @@ void PPU::drawBG(const int index)
 
     // 8px x 4 bit = 32 bit = 4 byte, bei 8bbp 8 byte
     const Word pixelIndex = (verticalWidth + verticalFactor * inTileY * tileWidthByte) + (horizontalWidth + horizontalFactor * bitWidthInTile);
-    if(tileStart + pixelIndex >= lcd->vramSync.data() + lcd->vramSync.size()){
-        if(!CONTROL.state.mosaic || mosaicBgXCounter == 0)
-            latchedBg[index] = result;
-        return;
+    if(!isBitmap){
+        if(tileStart + pixelIndex >= lcd->vramSync.data() + lcd->vramSync.size()){
+            if(!CONTROL.state.mosaic || mosaicBgXCounter == 0)
+                latchedBg[index] = result;
+            return;
+        }
     }
     Byte pixel = *(tileStart + pixelIndex);
     if(!bpp8){
@@ -606,7 +612,20 @@ void PPU::drawBG(const int index)
         if(index == 0) exPaletteIndex = 2;
         else if(index == 1) exPaletteIndex = 3;
     }
-    if(LCDCONTROL.state.useBGExtendedPalettes && bpp8 && bgExtendedPalette[exPaletteIndex].ptr != nullptr){
+    if(isBitmap){
+        if(CONTROL.state.CHRBaseBlock & 1){ // direct color
+            colorLow = entries[(mapY * bgrX + mapX) * 2];
+            colorHigh = entries[(mapY * bgrX + mapX) * 2 + 1];
+            pixel = colorHigh >> 7; // alpha bit
+        }
+        else{ // 256 color
+            Byte p = entries[mapY * bgrX + mapX];
+            pixel = p;
+            colorLow = paletteRamSync[2 * Word(p)]; // Byte adressiert
+            colorHigh = paletteRamSync[2 * Word(p) + 1];
+        }
+    }
+    else if(LCDCONTROL.state.useBGExtendedPalettes && bpp8 && bgExtendedPalette[exPaletteIndex].ptr != nullptr){
         colorLow = bgExtendedPalette[exPaletteIndex].ptr[2 * Word(paletteIndex) + entry.state.paletteBank * 0x200]; // Byte adressiert
         colorHigh = bgExtendedPalette[exPaletteIndex].ptr[2 * Word(paletteIndex) + entry.state.paletteBank * 0x200 + 1];
     }

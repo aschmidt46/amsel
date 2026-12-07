@@ -52,6 +52,8 @@ src/nds/lcd/3d/matrix_math.h
 src/nds/lcd/lcd.h
 src/nds/lcd/lcd.cpp
 src/nds/lcd/lcd_banks.cpp
+src/nds/lcd/capture.h
+src/nds/lcd/capture.cpp
 
 src/nds/resources/rominfo.h
 src/nds/resources/database.h
