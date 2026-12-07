@@ -31,6 +31,7 @@ namespace nds{
         HalfWord timer = 0;
         HalfWord loopStart = 0; // in words
         SharedBus* bus = nullptr;
+        Word noiseX = 0x7FFF;
 
         // "The number of samples for N words is 4*N PCM8 samples, 2*N PCM16 samples, or 8*(N-1) ADPCM samples (the first word containing the ADPCM header). The Sound Length is not used in PSG mode."
         Word length = 0;
@@ -57,6 +58,9 @@ namespace nds{
                 default: return 16.0f;
             }
         }
+
+        void nextNoise();
+        void nextPulse();
         
         
         public:

@@ -17,6 +17,17 @@ static int32_t adpcmTable[89] = {
     0x5771, 0x602F, 0x69CE, 0x7462, 0x7FFF
 };
 
+static std::array<std::array<Word, 8>, 8> pulseTable = {{
+    {0, 0, 0, 0, 0, 0, 0, 1},
+    {0, 0, 0, 0, 0, 0, 1, 1},
+    {0, 0, 0, 0, 0, 1, 1, 1},
+    {0, 0, 0, 0, 1, 1, 1, 1},
+    {0, 0, 0, 1, 1, 1, 1, 1},
+    {0, 0, 1, 1, 1, 1, 1, 1},
+    {0, 1, 1, 1, 1, 1, 1, 1},
+    {1, 1, 1, 1, 1, 1, 1, 1},
+}};
+
 void nds::SoundChannel::onWrite(Word reg, Byte val)
 {
     if(reg == 0){
@@ -174,6 +185,19 @@ void nds::SoundChannel::reschedule()
         scheduled = true;
         bus->scheduler->scheduleEvent({.timePoint = (0x10000u - timer) * 2, .type = NDSEVENT_ClockSoundChannel, .args = {.index = index}});
     }
+}
+
+void nds::SoundChannel::nextNoise()
+{
+    // X=X SHR 1, IF carry THEN Out=LOW, X=X XOR 6000h ELSE Out=HIGH
+    const bool carry = (noiseX & 1) == ((noiseX >> 1) & 1);
+    // noiseX = (noiseX & ~0x8000u) | (HalfWord(noiseX) << 15);
+    noiseX >>= 1;
+    if(carry){
+        noiseX = noiseX ^ 0x6000;
+        // noiseX = (noiseX & ~128u) | (HalfWord(noiseX) << 7);
+    }
+    sample = shifted_out ? 0.0f : 1.0f;
 }
 
 float nds::SoundChannel::getADPCMSample()
