@@ -40,8 +40,12 @@ namespace nds{
         int64_t remainingLength = 0;
 
         bool oddADPCMSample = false;
+        bool loopSaved = false;
+        bool loopFirstADPCMSample = false;
         int32_t lastADPCM = 0;
         int32_t lastTableIndex = 0;
+        int32_t adpcmLoop = 0;
+        int32_t tableIndexLoop = 0;
         
         
         public:
@@ -57,5 +61,6 @@ namespace nds{
         void clock();
         void reschedule();
         float getADPCMSample();
+        float getVolume();
     };
 }

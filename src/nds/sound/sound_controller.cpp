@@ -52,7 +52,7 @@ std::pair<double, double> nds::SoundController::getSample()
 {
     double s = 0.0;
     for(int i = 0; i < 16; i++){
-        s += channels[i].sample;
+        s += channels[i].sample * channels[i].getVolume();
     }
     s /= 16.0;
     return {s,s};

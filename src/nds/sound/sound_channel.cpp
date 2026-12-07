@@ -34,6 +34,8 @@ void nds::SoundChannel::onWrite(Word reg, Byte val)
         if(!enabledBefore && control.state.startStatus){
             currentAddr = sourceAddr;
             oddADPCMSample = false;
+            loopFirstADPCMSample = false;
+            loopSaved = false;
             if(control.state.repeatMode == 0){
                 remainingLength = -1; // manual: bis manuell gestoppt
             }
@@ -116,14 +118,21 @@ void nds::SoundChannel::clock()
         case 1:
             sample = std::bit_cast<int16_t>(bus->bus7->readHalfWord(currentAddr)) / float(0x8000);
             currentAddr += 2;
+            break;
         case 2:
-            sample = getADPCMSample();
-            if(oddADPCMSample) currentAddr++;
+            if(loopFirstADPCMSample){
+                sample = lastADPCM / float(0x8000);
+                loopFirstADPCMSample = false;
+            }
+            else{
+                sample = getADPCMSample();
+                if(oddADPCMSample) currentAddr++;
+            }
             break;
         default:
             break;
     }
-    sample *= control.state.volMul / 128.0f;
+    // sample *= control.state.volMul / 128.0f;
 
     if(remainingLength > 0 && control.state.repeatMode != 0){
         switch(control.state.format){
@@ -143,8 +152,12 @@ void nds::SoundChannel::clock()
     oddADPCMSample = !oddADPCMSample;
 
     if(remainingLength == 0 && control.state.repeatMode == 1){
-        remainingLength = loopStart + length;
+        remainingLength = length;
         currentAddr = sourceAddr + 4 * loopStart;
+        lastTableIndex = tableIndexLoop;
+        lastADPCM = adpcmLoop;
+        oddADPCMSample = false;
+        loopFirstADPCMSample = true;
     }
 
     if(control.state.startStatus && remainingLength != 0){
@@ -165,11 +178,14 @@ void nds::SoundChannel::reschedule()
 
 float nds::SoundChannel::getADPCMSample()
 {
-    if(currentAddr == sourceAddr){
+    if(currentAddr == sourceAddr && !oddADPCMSample){
         lastADPCM = std::bit_cast<int16_t>(bus->bus7->readHalfWord(currentAddr));
-        lastTableIndex = bus->bus7->readByte(currentAddr + 2);
-        currentAddr += 3; // extra byte kommt in clock() und durch oddADPCMSample == true
-        oddADPCMSample = true;
+        lastTableIndex = std::min(bus->bus7->readByte(currentAddr + 2) & 0x7F, 88);
+        // currentAddr += 3; // extra byte kommt in clock() und durch oddADPCMSample == true
+        // oddADPCMSample = true;
+        return lastADPCM / float(0x8000);
+    }
+    else if(currentAddr < sourceAddr + 4){
         return lastADPCM / float(0x8000);
     }
     else{
@@ -184,6 +200,17 @@ float nds::SoundChannel::getADPCMSample()
 
         lastTableIndex = std::clamp(lastTableIndex + indexTable[data4bit & 7], 0, 88);
 
+        if(remainingLength == length && ((currentAddr % 4 == 0) && !oddADPCMSample) && !loopSaved){
+            adpcmLoop = lastADPCM;
+            tableIndexLoop = lastTableIndex;
+            loopSaved = true;
+        }
+
         return lastADPCM / float(0x8000);
     }
+}
+
+float nds::SoundChannel::getVolume()
+{
+    return (control.state.volMul / 128.0f) * control.state.startStatus;
 }
