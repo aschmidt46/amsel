@@ -50,10 +50,13 @@ Byte nds::SoundController::onRead(Word addr)
 
 std::pair<double, double> nds::SoundController::getSample()
 {
-    double s = 0.0;
+    double sl = 0.0;
+    double sr = 0.0;
     for(int i = 0; i < 16; i++){
-        s += channels[i].sample * channels[i].getVolume();
+        sl += channels[i].getSampleL() * channels[i].getVolume();
+        sr += channels[i].getSampleR() * channels[i].getVolume();
     }
-    s /= 16.0;
-    return {s,s};
+    sl /= 16.0;
+    sr /= 16.0;
+    return {sl,sr};
 }

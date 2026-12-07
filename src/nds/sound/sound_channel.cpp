@@ -212,5 +212,6 @@ float nds::SoundChannel::getADPCMSample()
 
 float nds::SoundChannel::getVolume()
 {
-    return (control.state.volMul / 128.0f) * control.state.startStatus;
+    // Auf floats nicht optimal
+    return ((control.state.volMul / 128.0f) / getVolumeDiv()) * control.state.startStatus;
 }

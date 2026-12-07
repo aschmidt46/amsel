@@ -46,10 +46,20 @@ namespace nds{
         int32_t lastTableIndex = 0;
         int32_t adpcmLoop = 0;
         int32_t tableIndexLoop = 0;
+        float sample = 0.0f;
+        float getADPCMSample();
+        void reschedule();
+        inline float getVolumeDiv() const{
+            switch(control.state.volDiv){
+                case 0: return 1.0f;
+                case 1: return 2.0f;
+                case 2: return 4.0f;
+                default: return 16.0f;
+            }
+        }
         
         
         public:
-        float sample = 0.0f;
         // Nicht ausversehen doppelt schedulen
         bool scheduled = false;
         SoundChannel(){};
@@ -59,8 +69,12 @@ namespace nds{
         Byte onRead(Word reg);
 
         void clock();
-        void reschedule();
-        float getADPCMSample();
         float getVolume();
+        inline float getSampleL() const{
+            return sample * (1.0f - (float(control.state.panning) / 128.0f));
+        }
+        inline float getSampleR() const{
+            return sample * (float(control.state.panning) / 128.0f);
+        }
     };
 }
