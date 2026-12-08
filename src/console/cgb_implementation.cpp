@@ -107,8 +107,9 @@ void CgbImplementation::clockUntilSampleReady()
   cgb_clock_until_samle_ready(cgb);
 }
 
-const uint8_t *CgbImplementation::accessFramebuffer()
+const uint8_t *CgbImplementation::accessFramebuffer(const size_t screen)
 {
+  (void)screen;
   // #ifdef BUILD_LIBRETRO_CORE
   std::lock_guard<std::mutex> lock(m);
   // #endif

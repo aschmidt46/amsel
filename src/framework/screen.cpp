@@ -6,27 +6,27 @@
 
 void Screen::setQSize(float x0, float x1, float y0, float y1)
 {
-    qSize[0] = x0;
-    qSize[1] = y0;
-    qSize[2] = x1;
-    qSize[3] = y0;
-    qSize[4] = x0;
-    qSize[5] = y1;
-    qSize[6] = x1;
-    qSize[7] = y0;
-    qSize[8] = x1;
-    qSize[9] = y1;
-    qSize[10] = x0;
-    qSize[11] = y1;
+    qSizes.push_back(x0);
+    qSizes.push_back(y0);
+    qSizes.push_back(x1);
+    qSizes.push_back(y0);
+    qSizes.push_back(x0);
+    qSizes.push_back(y1);
+    qSizes.push_back(x1);
+    qSizes.push_back(y0);
+    qSizes.push_back(x1);
+    qSizes.push_back(y1);
+    qSizes.push_back(x0);
+    qSizes.push_back(y1);
 }
 
-void Screen::recreateTexture(int width, int height)
+void Screen::recreateTexture(unsigned int &texture, size_t i, int width, int height)
 {
-    glGenTextures(1, &screenTexture);
-    glBindTexture(GL_TEXTURE_2D, screenTexture);
+    glGenTextures(1, &texture);
     glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D, texture);
 
-    glTextureStorage2D(screenTexture, 1, GL_RGBA8, width, height);
+    glTextureStorage2D(texture, 1, GL_RGBA8, width, height);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
 
@@ -112,7 +112,7 @@ Screen::Screen()
 
     glUseProgram(basicShader);
     
-    recreateTexture(256,240);
+    // recreateTexture(mainTexture, 256,240);
 
     glNamedBufferData(ssbo, quad.size()*sizeof(float), quad.data(), GL_STATIC_DRAW);
     glBindBuffer(GL_SHADER_STORAGE_BUFFER, ssbo);
@@ -121,9 +121,7 @@ Screen::Screen()
     glNamedBufferData(uvssbo, quad.size()*sizeof(float), quad.data(), GL_STATIC_DRAW);
     glBindBuffer(GL_SHADER_STORAGE_BUFFER, uvssbo);
     glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 1, uvssbo);
-    glUniform3f(glGetUniformLocation(basicShader, "iResolution"), iResolutionX, iResolutionY, 1);
     glUseProgram(crtShader);
-    glUniform3f(glGetUniformLocation(crtShader, "iResolution"), iResolutionX, iResolutionY, 1);
     
 }
 
@@ -137,9 +135,20 @@ void Screen::present()
     }
     glClear(GL_COLOR_BUFFER_BIT);
     glBindVertexArray(vao);
-    glActiveTexture(GL_TEXTURE0);
-    glBindTexture(GL_TEXTURE_2D, screenTexture);
-    glDrawArrays(GL_TRIANGLES, 0, 6); // 6 Punkte
+    for(size_t i = 0; i < screens; i++){
+        if(globalConfig.useCRTShader){
+            glUniform1ui(glGetUniformLocation(crtShader, "quadOffset"), 6u * i);
+            glUniform3f(glGetUniformLocation(crtShader, "iResolution"), iResolutionX[i], iResolutionY[i], 1);
+        }
+        else{
+            glUniform1ui(glGetUniformLocation(basicShader, "quadOffset"), 6u * i);
+            glUniform3f(glGetUniformLocation(basicShader, "iResolution"), iResolutionX[i], iResolutionY[i], 1);
+        }
+
+        glActiveTexture(GL_TEXTURE0);
+        glBindTexture(GL_TEXTURE_2D, screenTextures[i]);
+        glDrawArrays(GL_TRIANGLES, 0, 6); // 6 Punkte
+    }
     glBindVertexArray(0);
 }
 
@@ -148,65 +157,88 @@ void Screen::setPixelColor(int x, int y, vec3 c)
     glTexSubImage2D(GL_TEXTURE_2D, 0, x, y, 1, 1, GL_RGB, GL_UNSIGNED_BYTE, &c);
 }
 
-void Screen::copyBufferToScreen(const uint8_t *buffer)
+void Screen::copyBufferToScreen(const uint8_t *buffer, const size_t screen)
 {
-    glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, console->getX(), console->getY(), GL_RGBA, GL_UNSIGNED_BYTE, buffer);
+    if(screens == 0) return;
+    glBindTexture(GL_TEXTURE_2D, screenTextures[screen]);
+    glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, console->getX(), console->getY(), GL_RGBA, GL_UNSIGNED_BYTE, buffer); // Annahme, jeder Bildschirm ist "gleich" groß (gleiche Pixelzahl)
 }
 
 unsigned int Screen::getScreenTexture() const
 {
-    return screenTexture;
+    return 0;
 }
 
 // Abbildung des Konsolen-Seitenverhätnisses auf den Bildschirm
-vec4 Screen::computeRect(int x, int y){
-    float consoleX = console->getX();
-    float consoleY = console->getY();
-    float consoleAspect = consoleX / consoleY;
-    float aspect = (float)y/(float)x;
-    float cX = (float)x / 2.0;
-    float cY = (float)y / 2.0;
-    float h = 0;
-    float w = 0;
+std::vector<vec4> Screen::computeRect(int x, int y, const ScreenConfiguration &config){
+
+    std::vector<vec4> res;
+    iResolutionX.clear();
+    iResolutionY.clear();
+
+    float consoleX = console->getX() * config.totalWidthMul;
+    float consoleY = console->getY() * config.totalHeightMul;
+
+    float scale = std::min(x / consoleX, y / consoleY);
+    float x0 = (x - consoleX * scale) / 2;
+    float y0 = (y - consoleY * scale) / 2;
+
+    int touchScreen = console->getTouchArea().has_value() ? console->getTouchArea().value().second : -1;
+
+    int i = 0;
+
+    for(const auto &setting : config.screens){
+        
+        float sx0 = x0 + setting.xOffset * scale;
+        float sy0 = y0 + setting.yOffset * scale;
+        
+        float sx1 = sx0 + console->getX() * scale * setting.scaling;
+        float sy1 = sy0 + console->getY() * scale * setting.scaling;
+        
+        iResolutionX.push_back(sx1 - sx0);
+        iResolutionY.push_back(sy1 - sy0);
+
+        if(touchScreen == i){
+            const auto rect = console->getTouchArea().value().first;
+            touchX0 = rect.left * scale * setting.scaling + sx0;
+            touchY0 = rect.top * scale * setting.scaling + sy0;
+            float touchW = rect.right - rect.left;
+            float touchH = rect.bottom - rect.top;
+            touchX1 = touchX0 + touchW * scale * setting.scaling;
+            touchY1 = touchY0 + touchH * scale * setting.scaling;
+        }
+
+        // Skalierung auf [0,1]
     
-    float x0=0, x1=1, y0=0, y1=1;
-    if(aspect < consoleAspect){ // Breiter als Nes
-        h = y;
-        w = h * consoleAspect;
+        sx0 /= x;
+        sx1 /= x;
+        sy0 /= y;
+        sy1 /= y;
+    
+        // Skalierung auf NDC im Shader
+        res.push_back(vec4(sx0,sx1,1-sy1,1-sy0));
+        i++;
     }
-    else{ // Schmaler als Nes
-        w = x;
-        h = x * (consoleY / consoleX);
-    }
-    x0 = cX - (w/2);
-    x1 = cX + (w/2);
-    y0 = cY - (h/2);
-    y1 = cY + (h/2);
 
-    left = x0;
-    right = x1;
-    top = y0;
-    bottom = y1;
 
-    iResolutionX = w;
-    iResolutionY = h;
-
-    // Skalierung auf [0,1]
-
-    x0 /= x;
-    x1 /= x;
-    y0 /= y;
-    y1 /= y;
-
-    // Skalierung auf NDC im Shader
-
-    return vec4(x0,x1,y0,y1);
+    return res;
 }
 
 void Screen::onSwitchConsole()
 {
-    glDeleteTextures(1, &screenTexture);
-    recreateTexture(console->getX(), console->getY());
+    for(const auto &t : screenTextures){
+        glDeleteTextures(1, &t);
+    }
+    ScreenConfiguration conf = console->getScreenConfig();
+    screens = conf.screens.size();
+    std::cout << "screens: " <<  screens << "\n";
+    screenTextures = std::vector<unsigned int>(screens);
+    // recreateTexture(mainTexture, console->getX() * conf.totalWidthMul, console->getY() * conf.totalHeightMul);
+
+    for(size_t i = 0; i < screenTextures.size(); i++){
+        recreateTexture(screenTextures[i], i, console->getX() * conf.screens[i].scaling, console->getY() * conf.screens[i].scaling);
+    }
+    updateFramebufferSize(width, height);
 }
 
 // Konstantes Seitenverhältnis
@@ -214,11 +246,14 @@ void Screen::updateFramebufferSize(int w, int h)
 {
     width = w;
     height = h;
-    vec4 xxyy = computeRect(w,h);
+    ScreenConfiguration conf = console->getScreenConfig();
+    std::vector<vec4> xxyy = computeRect(w,h, conf);
+
+    qSizes = std::vector<float>();
+    for(size_t i = 0; i < screens; i++){
+        setQSize(xxyy[i].x, xxyy[i].y, xxyy[i].z, xxyy[i].w);
+    }
+    glNamedBufferData(ssbo, qSizes.size()*sizeof(float), qSizes.data(), GL_STATIC_DRAW);
     
-    setQSize(xxyy.x, xxyy.y, xxyy.z, xxyy.w);
-    glNamedBufferData(ssbo, qSize.size()*sizeof(float), qSize.data(), GL_STATIC_DRAW);
     glViewport(0, 0, w, h);
-    glUniform3f(glGetUniformLocation(basicShader, "iResolution"), iResolutionX, iResolutionY, 1);
-    glUniform3f(glGetUniformLocation(crtShader, "iResolution"), iResolutionX, iResolutionY, 1);
 }

@@ -25,7 +25,7 @@ class GbaImplementation : public Console{
     void load(const char* path) override;
     void clock() override;
     void clockUntilSampleReady() override;
-    const uint8_t* accessFramebuffer() override;
+    const uint8_t* accessFramebuffer(const size_t screen) override;
     bool frameIsReady() override;
     bool audioSampleReady() override;
     std::pair<double, double> getSample() override;

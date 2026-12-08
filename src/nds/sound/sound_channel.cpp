@@ -197,7 +197,11 @@ void nds::SoundChannel::nextNoise()
         noiseX = noiseX ^ 0x6000;
         // noiseX = (noiseX & ~128u) | (HalfWord(noiseX) << 7);
     }
-    sample = shifted_out ? 0.0f : 1.0f;
+    sample = carry ? 0.0f : 1.0f;
+}
+
+void nds::SoundChannel::nextPulse()
+{
 }
 
 float nds::SoundChannel::getADPCMSample()

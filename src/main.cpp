@@ -98,7 +98,9 @@ int run(int argc, wchar_t** argv)
 
     {
       std::lock_guard lock{consoleLock};
-      screen->copyBufferToScreen(console->accessFramebuffer());
+      for(size_t i = 0; i < console->getNumScreens(); i++){
+        screen->copyBufferToScreen(console->accessFramebuffer(i), i);
+      }
     }
   }
   #else
@@ -118,7 +120,9 @@ int run(int argc, wchar_t** argv)
     while(!console->frameIsReady()){
       console->clockUntilSampleReady();
     }
-    screen->copyBufferToScreen(console->accessFramebuffer());
+    for(size_t i = 0; i < console->getNumScreens(); i++){
+      screen->copyBufferToScreen(console->accessFramebuffer(i), i);
+    }
     onWindowUpdate();
     screen->present();
     gui.render();

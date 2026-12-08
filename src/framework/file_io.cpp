@@ -184,6 +184,11 @@ void FileIO::saveSystemSettings(const std::vector<std::pair<std::string, std::ve
             },
             [&](const CustomMenu &m){
 
+            },
+            [&](const DropDown &t){
+                std::string optName = t.id;
+                optName.erase(remove_if(optName.begin(), optName.end(), isspace), optName.end());
+                ini["General"][optName] = t.index;
             }
         };
 
@@ -222,6 +227,11 @@ void FileIO::loadSystemSettings(const std::vector<std::pair<std::string, std::ve
             },
             [&](CustomMenu &m){
 
+            },
+            [&](DropDown &t){
+                std::string optName = t.id;
+                optName.erase(remove_if(optName.begin(), optName.end(), isspace), optName.end());
+                t.index = ini["General"][optName].as<int>();
             }
         };
 

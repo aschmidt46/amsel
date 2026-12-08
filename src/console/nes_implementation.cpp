@@ -37,8 +37,9 @@ void NesImplementation::clockUntilSampleReady()
     }
 }
 
-const uint8_t *NesImplementation::accessFramebuffer()
+const uint8_t *NesImplementation::accessFramebuffer(const size_t screen)
 {
+    (void)screen;
     return this->console.accessFramebuffer();
 }
 

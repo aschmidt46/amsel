@@ -15,7 +15,7 @@ class DummyImplementation : public Console{
     void load(const char* path) override{(void)path;};
     void clock() override{};
     void clockUntilSampleReady() override{};
-    const uint8_t* accessFramebuffer() override{return nullptr;};
+    const uint8_t* accessFramebuffer(const size_t screen) override{return nullptr;};
     bool frameIsReady() override{return true;};
     bool audioSampleReady() override{return false;};
     std::pair<double, double> getSample() override{return {};};

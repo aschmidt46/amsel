@@ -19,7 +19,9 @@ class NDSImplementation : public Console{
     void load(const char* path) override;
     void clock() override;
     void clockUntilSampleReady() override;
-    const uint8_t* accessFramebuffer() override;
+    size_t getNumScreens() const override;
+    ScreenConfiguration getScreenConfig() const override;
+    const uint8_t* accessFramebuffer(const size_t screen) override;
     bool frameIsReady() override;
     bool audioSampleReady() override;
     std::pair<double, double> getSample() override;
@@ -28,7 +30,7 @@ class NDSImplementation : public Console{
     float getY() override;
     void setKey(int controller, AmselControlAction key, int action) override;
 
-    std::optional<Rect> getTouchArea() override;
+    std::optional<std::pair<Rect, int>> getTouchArea() override;
     void setTouch(float x, float y) override;
     void releaseTouch() override;
 

@@ -13,9 +13,10 @@ constexpr const char* vs =
     "{"
         "vec2 uv[];"
     "};\n"
+    "uniform uint quadOffset;\n"
     "out vec2 TexCoord;\n"
     "void main(){"
-        "vec2 quadCoord = quad[gl_VertexID];"
+        "vec2 quadCoord = quad[gl_VertexID + quadOffset];"
         "vec2 uvCoord = uv[gl_VertexID];"
         "TexCoord = vec2(uvCoord.x, 1-uvCoord.y);"
         "vec2 ndc = vec2(2 * quadCoord.x - 1, 2 * quadCoord.y - 1);"
@@ -122,23 +123,35 @@ const std::vector<float> quad{      // UVs      // VertexArrays mit 6 Instanzen 
     0,1
 };
 
+struct ScreenConfiguration;
+
 class Screen{
 
-    std::vector<float> qSize = quad;
+    std::vector<float> qSizes = quad;
 
-    unsigned int screenTexture, vao, ssbo, uvssbo, basicShader, crtShader;
+    unsigned int vao, ssbo, uvssbo, basicShader, crtShader;
+
+    std::vector<unsigned int> screenTextures;
 
     int width = 256, height = 240; // Wird immer durch Einstellungen überschrieben
 
-    int iResolutionX = width;
-    int iResolutionY = height;
-
+    std::vector<int> iResolutionX;
+    std::vector<int> iResolutionY;
+    
+    size_t screens = 0;
+    
     void setQSize(float x0, float x1, float y0, float y1);
-
-    void recreateTexture(int width, int height);
-
+    
+    void recreateTexture(unsigned int &texture, size_t i, int width, int height);
+    
     
     public:
+    
+    int touchX0 = -1;
+    int touchX1 = -1;
+    int touchY0 = -1;
+    int touchY1 = -1;
+    
     Screen();
     ~Screen(){
         
@@ -146,10 +159,10 @@ class Screen{
     float left = 0, top = 0, right = (float)width, bottom = (float)height;
     
     unsigned int getScreenTexture() const;
-    vec4 computeRect(int x, int y);
+    std::vector<vec4> computeRect(int x, int y, const ScreenConfiguration &settings);
     void onSwitchConsole();
     void present();
     void setPixelColor(int x, int y, vec3 c);
-    void copyBufferToScreen(const uint8_t* buffer);
+    void copyBufferToScreen(const uint8_t* buffer, const size_t screen);
     void updateFramebufferSize(int w, int h);
 };

@@ -132,9 +132,23 @@ void NDSImplementation::clockUntilSampleReady() {
     nds->clockUntilSampleReady();
 }
 
-const uint8_t *NDSImplementation::accessFramebuffer()
+size_t NDSImplementation::getNumScreens() const
 {
-    return nds->accessFramebuffer();
+    return 2;
+}
+
+ScreenConfiguration NDSImplementation::getScreenConfig() const
+{
+    return {
+        .totalWidthMul = 1.0f,
+        .totalHeightMul = 2.0f,
+        .screens = {ScreenSetting{.scaling = 1.0f, .xOffset = 0.0f, .yOffset = 0.0f}, ScreenSetting{.scaling = 1.0f, .xOffset = 0.0f, .yOffset = 192.0f}}
+    };
+}
+
+const uint8_t *NDSImplementation::accessFramebuffer(const size_t screen) // screen < 2, 0 == oben
+{
+    return nds->accessFramebuffer() + screen * 192 * 256 * 4;
 }
 
 bool NDSImplementation::frameIsReady()
@@ -166,7 +180,7 @@ float NDSImplementation::getX()
 float NDSImplementation::getY()
 {
     // 192 * 2
-    return 384.0f;
+    return 192.0f;
 }
 
 void NDSImplementation::setKey(int controller, AmselControlAction key, int action) {
@@ -174,14 +188,14 @@ void NDSImplementation::setKey(int controller, AmselControlAction key, int actio
     setAddressOf(key, action);
 }
 
-std::optional<Rect> NDSImplementation::getTouchArea()
+std::optional<std::pair<Rect, int>> NDSImplementation::getTouchArea()
 {
-    return {Rect{
+    return {{Rect{
         .left = 0.0f,
-        .top = 192.0f,
+        .top = 0.0f,
         .right = 256.0f,
-        .bottom = 384.0f
-    }};
+        .bottom = 192.0f
+    }, 1}};
 }
 
 void NDSImplementation::setTouch(float x, float y)
@@ -414,7 +428,10 @@ std::vector<SystemOption> NDSImplementation::options = {
     RequiredFile{NDSBios9, "nds9bios", "*.rom", ""},
     RequiredFile{NDSFirmware, "ndsfirmware", "*.bin", ""},
     Toggle{NDSHLEBoot, "ndshleboot", true},
-    Toggle{NDSWritableFirmware, "ndswritablefirmware", false}
+    Toggle{NDSWritableFirmware, "ndswritablefirmware", false},
+    DropDown{"ScreenLayout", LocalizedString::BindingAButton, {
+        LocalizedString::BindingDpadDown, LocalizedString::BindingDpadUp, LocalizedString::BindingDpadLeft,
+    }}
 };
 
 

@@ -133,6 +133,21 @@ void Console::setVolume(float v)
     this->volume = v;
 }
 
+size_t Console::getNumScreens() const
+{
+    return 1;
+}
+
+const uint8_t *Console::accessFramebuffer()
+{
+    return accessFramebuffer(0);
+}
+
+ScreenConfiguration Console::getScreenConfig() const
+{
+    return screenConf;
+}
+
 #ifdef BUILD_WEB
 
 

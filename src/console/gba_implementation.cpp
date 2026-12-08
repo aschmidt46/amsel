@@ -85,8 +85,9 @@ void GbaImplementation::clockUntilSampleReady() {
     gba->clockUntilSampleReady();
 }
 
-const uint8_t *GbaImplementation::accessFramebuffer()
+const uint8_t *GbaImplementation::accessFramebuffer(const size_t screen)
 {
+    (void)screen;
     return gba->accessFramebuffer();
 }
 
