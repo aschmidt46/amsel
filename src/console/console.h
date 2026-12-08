@@ -115,6 +115,7 @@ class Console{
     std::string getGameTitle();
     void setName(std::string name);
     void setVolume(float v);
+    virtual void onSettingsChange(int i);
 
     virtual bool canSave() = 0;
     virtual std::vector<uint8_t> getSaveData() = 0;

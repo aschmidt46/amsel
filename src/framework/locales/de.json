@@ -134,6 +134,11 @@
         "NDS Firmware",
         "NDS Emulator benötigt gültiges Bios und Firmware.\nBesuche Einstellungen -> System-Optionen.",
         "HLE Boot",
-        "Firmware-Abbild schreibbar"
+        "Firmware-Abbild schreibbar",
+        "Bildschirm-Layout",
+        "Oben-Unten",
+        "Links-Rechts",
+        "Oben Groß, unten klein",
+        "Unten Groß, oben klein"
     ]
 }

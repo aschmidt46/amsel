@@ -29,6 +29,7 @@ class NDSImplementation : public Console{
     float getX() override;
     float getY() override;
     void setKey(int controller, AmselControlAction key, int action) override;
+    void onSettingsChange(int i) override;
 
     std::optional<std::pair<Rect, int>> getTouchArea() override;
     void setTouch(float x, float y) override;

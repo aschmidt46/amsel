@@ -10,6 +10,29 @@
 #include "framework/locale.h"
 #include "framework/common.h"
 
+const static std::array<ScreenConfiguration, 4> = {{
+    ScreenConfiguration{ // oben-unten
+        .totalWidthMul = 1.0f,
+        .totalHeightMul = 2.0f,
+        .screens = {ScreenSetting{.scaling = 1.0f, .xOffset = 0.0f, .yOffset = 0.0f}, ScreenSetting{.scaling = 1.0f, .xOffset = 0.0f, .yOffset = 192.0f}}
+    },
+    ScreenConfiguration{ // links-rechts
+        .totalWidthMul = 2.0f,
+        .totalHeightMul = 1.0f,
+        .screens = {ScreenSetting{.scaling = 1.0f, .xOffset = 0.0f, .yOffset = 0.0f}, ScreenSetting{.scaling = 1.0f, .xOffset = 256.0f, .yOffset = 0.0f}}
+    },
+    ScreenConfiguration{ // emph-top
+        .totalWidthMul = 2.0f,
+        .totalHeightMul = 2.0f,
+        .screens = {ScreenSetting{.scaling = 1.5f, .xOffset = 0.0f, .yOffset = 0.0f}, ScreenSetting{.scaling = 1.0f, .xOffset = 384.0f, .yOffset = 288.0f}}
+    },
+    ScreenConfiguration{ // emph-bottom
+        .totalWidthMul = 2.0f,
+        .totalHeightMul = 2.0f,
+        .screens = {ScreenSetting{.scaling = 1.0f, .xOffset = 384.0f, .yOffset = 288.0f}, ScreenSetting{.scaling = 1.5f, .xOffset = 0.0f, .yOffset = 0.0f}}
+    }
+}};
+
 // FIXEN::
 //           0  1   2     3      4     5    6    7    8  9
 // KEYINPUT: A, B, SEL, START, Right, Left, Up, Down, R, L
@@ -186,6 +209,15 @@ float NDSImplementation::getY()
 void NDSImplementation::setKey(int controller, AmselControlAction key, int action) {
     (void)controller;
     setAddressOf(key, action);
+}
+
+void NDSImplementation::onSettingsChange(int i)
+{
+    #ifdef BUILD_DESKTOP
+    if(i == 5){
+        screen->onSwitchConsole();
+    }
+    #endif
 }
 
 std::optional<std::pair<Rect, int>> NDSImplementation::getTouchArea()
@@ -429,8 +461,8 @@ std::vector<SystemOption> NDSImplementation::options = {
     RequiredFile{NDSFirmware, "ndsfirmware", "*.bin", ""},
     Toggle{NDSHLEBoot, "ndshleboot", true},
     Toggle{NDSWritableFirmware, "ndswritablefirmware", false},
-    DropDown{"ScreenLayout", LocalizedString::BindingAButton, {
-        LocalizedString::BindingDpadDown, LocalizedString::BindingDpadUp, LocalizedString::BindingDpadLeft,
+    DropDown{"ScreenLayout", LocalizedString::NDSScreenLayout, {
+        LocalizedString::NDSTopBottom, LocalizedString::NDSLeftRight, LocalizedString::NDSEmphTop, LocalizedString::NDSEmphBottom
     }}
 };
 

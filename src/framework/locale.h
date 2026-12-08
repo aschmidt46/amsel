@@ -155,9 +155,14 @@ enum LocalizedString : size_t{
     NDSMissingBios = 131,
     NDSHLEBoot = 132,
     NDSWritableFirmware = 133,
+    NDSScreenLayout = 134,
+    NDSTopBottom = 135,
+    NDSLeftRight = 136,
+    NDSEmphTop = 137,
+    NDSEmphBottom = 138,
 };
 
-constexpr size_t NUM_STRINGS = 134;
+constexpr size_t NUM_STRINGS = 139;
 
 class Locale{
     private:

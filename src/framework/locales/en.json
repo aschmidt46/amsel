@@ -134,6 +134,11 @@
         "NDS Firmware",
         "NDS Emulation requires valid bios and firmware.\nVisit settings -> system options.",
         "HLE boot",
-        "writable firmware"
+        "writable firmware",
+        "Screen layout",
+        "top-bottom",
+        "left-right",
+        "Emphasize top",
+        "Emphasize bottom"
     ]
 }
