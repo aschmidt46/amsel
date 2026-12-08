@@ -624,7 +624,7 @@ void Gui::drawSystemOptions(){
       }
       // ImGui::EndListBox();
       ImGui::TableNextColumn();
-      int i = 0;
+      int j = 0;
       auto visitor = overload{
         [&](RequiredFile& f){
           ImGui::Text("%s", locale.getTranslation(f.name).c_str());
@@ -655,12 +655,11 @@ void Gui::drawSystemOptions(){
           }
         },
         [&](DropDown& d){
-          ImGui::SameLine();
           if(ImGui::BeginCombo(locale.getTranslation(d.name).c_str(), locale.getTranslation(d.options[d.index]).c_str())){
             for(size_t i = 0; i < d.options.size(); i++){
               if(ImGui::Selectable(locale.getTranslation(d.options[i]).c_str())){
                 d.index = (int)i;
-                console->onSettingsChange(i);
+                console->onSettingsChange(j);
                 FileIO::getInstance().saveSystemSettings(systemOptions);
               }
             }
@@ -671,7 +670,7 @@ void Gui::drawSystemOptions(){
       for(auto &option : *systemOptions[state->systemOptionsIndex].second){
         ImGui::PushID(runningID++);
         std::visit(visitor, option);
-        i++;
+        j++;
         ImGui::PopID();
       }
       ImGui::EndTable();

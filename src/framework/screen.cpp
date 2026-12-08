@@ -236,7 +236,7 @@ void Screen::onSwitchConsole()
     // recreateTexture(mainTexture, console->getX() * conf.totalWidthMul, console->getY() * conf.totalHeightMul);
 
     for(size_t i = 0; i < screenTextures.size(); i++){
-        recreateTexture(screenTextures[i], i, console->getX() * conf.screens[i].scaling, console->getY() * conf.screens[i].scaling);
+        recreateTexture(screenTextures[i], i, console->getX(), console->getY());
     }
     updateFramebufferSize(width, height);
 }

@@ -22,14 +22,14 @@ const static std::array<ScreenConfiguration, 4> screenConfs = {{
         .screens = {ScreenSetting{.scaling = 1.0f, .xOffset = 0.0f, .yOffset = 0.0f}, ScreenSetting{.scaling = 1.0f, .xOffset = 256.0f, .yOffset = 0.0f}}
     },
     ScreenConfiguration{ // emph-top
-        .totalWidthMul = 2.0f,
-        .totalHeightMul = 2.0f,
-        .screens = {ScreenSetting{.scaling = 1.5f, .xOffset = 0.0f, .yOffset = 0.0f}, ScreenSetting{.scaling = 1.0f, .xOffset = 384.0f, .yOffset = 288.0f}}
+        .totalWidthMul = 2.5f,
+        .totalHeightMul = 1.5f,
+        .screens = {ScreenSetting{.scaling = 1.5f, .xOffset = 0.0f, .yOffset = 0.0f}, ScreenSetting{.scaling = 1.0f, .xOffset = 384.0f, .yOffset = 96.0f}}
     },
     ScreenConfiguration{ // emph-bottom
-        .totalWidthMul = 2.0f,
-        .totalHeightMul = 2.0f,
-        .screens = {ScreenSetting{.scaling = 1.0f, .xOffset = 384.0f, .yOffset = 288.0f}, ScreenSetting{.scaling = 1.5f, .xOffset = 0.0f, .yOffset = 0.0f}}
+        .totalWidthMul = 2.5f,
+        .totalHeightMul = 1.5f,
+        .screens = {ScreenSetting{.scaling = 1.0f, .xOffset = 384.0f, .yOffset = 96.0f}, ScreenSetting{.scaling = 1.5f, .xOffset = 0.0f, .yOffset = 0.0f}}
     }
 }};
 
@@ -210,7 +210,7 @@ void NDSImplementation::setKey(int controller, AmselControlAction key, int actio
 void NDSImplementation::onSettingsChange(int i)
 {
     #ifdef BUILD_DESKTOP
-    if(true){ // noch kaputt
+    if(i == 5){ // noch kaputt
         screen->onSwitchConsole();
     }
     #endif
