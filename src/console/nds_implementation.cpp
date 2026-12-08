@@ -10,7 +10,7 @@
 #include "framework/locale.h"
 #include "framework/common.h"
 
-const static std::array<ScreenConfiguration, 4> = {{
+const static std::array<ScreenConfiguration, 4> screenConfs = {{
     ScreenConfiguration{ // oben-unten
         .totalWidthMul = 1.0f,
         .totalHeightMul = 2.0f,
@@ -162,11 +162,7 @@ size_t NDSImplementation::getNumScreens() const
 
 ScreenConfiguration NDSImplementation::getScreenConfig() const
 {
-    return {
-        .totalWidthMul = 1.0f,
-        .totalHeightMul = 2.0f,
-        .screens = {ScreenSetting{.scaling = 1.0f, .xOffset = 0.0f, .yOffset = 0.0f}, ScreenSetting{.scaling = 1.0f, .xOffset = 0.0f, .yOffset = 192.0f}}
-    };
+    return screenConfs[std::get<DropDown>(options[5]).index];
 }
 
 const uint8_t *NDSImplementation::accessFramebuffer(const size_t screen) // screen < 2, 0 == oben
@@ -214,7 +210,7 @@ void NDSImplementation::setKey(int controller, AmselControlAction key, int actio
 void NDSImplementation::onSettingsChange(int i)
 {
     #ifdef BUILD_DESKTOP
-    if(i == 5){
+    if(true){ // noch kaputt
         screen->onSwitchConsole();
     }
     #endif
