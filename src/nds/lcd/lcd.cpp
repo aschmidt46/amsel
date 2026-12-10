@@ -450,6 +450,13 @@ Word nds::LCD::getVramOffset(Word addr)
     return 0;
 }
 
+Word nds::LCD::vramIsMapped(Word addr)
+{
+    // Adresse startet bei 0
+    const Word page = addr / 0x4000;
+    return pageTable[page].state.valid;
+}
+
 void nds::LCD::writeMemory(Word addr, Byte val)
 {
     if(vCount >= 192){

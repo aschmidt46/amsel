@@ -22,14 +22,14 @@ const static std::array<ScreenConfiguration, 4> screenConfs = {{
         .screens = {ScreenSetting{.scaling = 1.0f, .xOffset = 0.0f, .yOffset = 0.0f}, ScreenSetting{.scaling = 1.0f, .xOffset = 256.0f, .yOffset = 0.0f}}
     },
     ScreenConfiguration{ // emph-top
-        .totalWidthMul = 2.5f,
-        .totalHeightMul = 1.5f,
-        .screens = {ScreenSetting{.scaling = 1.5f, .xOffset = 0.0f, .yOffset = 0.0f}, ScreenSetting{.scaling = 1.0f, .xOffset = 384.0f, .yOffset = 96.0f}}
+        .totalWidthMul = 3.0f,
+        .totalHeightMul = 2.0f,
+        .screens = {ScreenSetting{.scaling = 2.0f, .xOffset = 0.0f, .yOffset = 0.0f}, ScreenSetting{.scaling = 1.0f, .xOffset = 512.0f, .yOffset = 192.0f}}
     },
     ScreenConfiguration{ // emph-bottom
-        .totalWidthMul = 2.5f,
-        .totalHeightMul = 1.5f,
-        .screens = {ScreenSetting{.scaling = 1.0f, .xOffset = 384.0f, .yOffset = 96.0f}, ScreenSetting{.scaling = 1.5f, .xOffset = 0.0f, .yOffset = 0.0f}}
+        .totalWidthMul = 3.0f,
+        .totalHeightMul = 2.0f,
+        .screens = {ScreenSetting{.scaling = 1.0f, .xOffset = 512.0f, .yOffset = 192.0f}, ScreenSetting{.scaling = 2.0f, .xOffset = 0.0f, .yOffset = 0.0f}}
     }
 }};
 

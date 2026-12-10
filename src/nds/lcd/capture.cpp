@@ -48,6 +48,8 @@ void nds::VideoCapture::writeBack(HalfWord col, Word scanline, Word pixel)
     Word offset = 0x800000 + 0x20000 * control.state.vramWriteBlock + control.state.vramWriteOffset * 0x8000; // A,B,C,D in LCDC (MST 0)
     offset += (scanline * 256 + pixel) * 2;
 
+    if(!lcd->vramIsMapped(offset)) return;
+
     offset = lcd->getVramOffset(offset);
     lcd->vramSync[offset] = col;
     lcd->vramSync[offset + 1] = col >> 8;

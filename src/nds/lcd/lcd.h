@@ -172,6 +172,7 @@ namespace nds{
         Byte readMemory(Word addr);
         Byte readSyncedMemory(Word addr);
         Word getVramOffset(Word addr);
+        Word vramIsMapped(Word addr);
         void writeMemory(Word addr, Byte val);
         Byte readMemoryNDS7(Word addr);
         void writeMemoryNDS7(Word addr, Byte val);
