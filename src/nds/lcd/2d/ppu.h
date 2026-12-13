@@ -23,6 +23,7 @@ namespace nds{
 
         // Vram
         public:
+        MASTERBRIGHT_T masterBright = {.raw = 0};
         std::vector<Byte> paletteRam;
         std::vector<Byte> oamAttribs;
 

@@ -275,6 +275,26 @@ constexpr std::array<std::array<std::pair<size_t, size_t>, 4>, 3> spriteShapeSiz
     {std::pair{8,16}, std::pair{8,32}, std::pair{16,32}, std::pair{32,64}}
 }};
 
+Word getBitmapObjAddress(bool mapping, bool dimension, bool boundary1D, Word tileNumber){
+    if(mapping){
+        return tileNumber * (boundary1D ? 256 : 128);
+    }
+    else{
+        const Word maskX = dimension ? 0x1F : 0x0F;
+        return (tileNumber & maskX) * 0x10 + (tileNumber & ~maskX) * 0x80;
+    }
+}
+
+// in Bytes
+Word getBitmapStride(bool mapping, bool dimension, Word spriteDim){
+    if(mapping){
+        return spriteDim * 2;
+    }
+    else{
+        return (dimension ? 512 : 256);
+    }
+}
+
 namespace nds{
     std::pair<size_t, size_t> getCenter(int x, int y, int sizeX, int sizeY){
         return std::pair<size_t, size_t>{x + (sizeX / 2), y + (sizeY / 2)};
@@ -432,36 +452,53 @@ void PPU::drawSprites(){
             else if(spriteMappingMode1D && LCDCONTROL.state.tileObj1DBoundary == 1) boundary = 64;
             else if(spriteMappingMode1D && LCDCONTROL.state.tileObj1DBoundary == 2) boundary = 128;
             else if(spriteMappingMode1D && LCDCONTROL.state.tileObj1DBoundary == 3) boundary = 256;
-            
-            const Word tileIndex = currentTileX + currentTileY * tileSizeX;
-        
-            const Word tileWidthByte = bpp8 ? 8 : 4;
-        
-            Byte* tileStart = vRamTiles + boundary * baseTileIndex + tileOffset * tileIndex;
-        
-            const Word verticalFactor = flipV ? -1 : 1;
-            const Word horizontalFactor = flipH ? -1 : 1;
-        
-            const Word verticalWidth = flipV ? 7 * tileWidthByte : 0;
-            const Word horizontalWidth = flipH ? (bpp8 ? 7 : 3) : 0;
-        
-            const Word bitWidthInTile = bpp8 ? inTileX : inTileX / 2;
-        
-            // 8px x 4 bit = 32 bit = 4 byte, bei 8bbp 8 byte
-            const Word pixelIndex = (verticalWidth + verticalFactor * inTileY * tileWidthByte) + (horizontalWidth + horizontalFactor * bitWidthInTile);
-            if(tileStart + pixelIndex >= lcd->vramSync.data() + lcd->vramSync.size())
-                continue;
-            Byte pixel = *(tileStart + pixelIndex);
-            if(!bpp8){
-                if((inTileX & 1) ^ flipH) pixel >>= 4;
-                pixel &= 0xF;
-            }
-            Byte paletteIndex =  bpp8 ? pixel : pixel | (paletteBank << 4);
+
+            Byte pixel = 0;
             HalfWord colorLow, colorHigh;
-            // if(sprite.attr0.state.gfxMode == 0b11){ // bitmap obj
-            //     std::cout << "found bitmap obj\n";
-            // }
-            if(LCDCONTROL.state.useOBJExtendedPalettes & bpp8 && objExtendedPalette.ptr != nullptr){
+
+            if(sprite.attr0.state.gfxMode == 0b11){ // bitmap obj
+                // std::cout << "found bitmap obj\n";
+                if(LCDCONTROL.state.bitmapObjMapping && LCDCONTROL.state.bitmapObj2DDimension) continue; // reserved
+                const Word tileStartAddr = getBitmapObjAddress(LCDCONTROL.state.bitmapObjMapping, LCDCONTROL.state.bitmapObj2DDimension, LCDCONTROL.state.bitmapObj1DBoundary, sprite.attr2.state.baseTileIndex);
+                const Word bitmapX = flipH ? sizeX - xOffset - 1 : xOffset;
+                const Word bitmapY = flipV ? sizeY - yOffset - 1 : yOffset;
+                const Word stride = getBitmapStride(LCDCONTROL.state.bitmapObjMapping, LCDCONTROL.state.bitmapObj2DDimension, sizeX);
+                const Byte* pixelAddr = vRamTiles + tileStartAddr + 2 * bitmapX + bitmapY * stride;
+                if(pixelAddr >= lcd->vramSync.data() + lcd->vramSync.size()) continue;
+                colorLow = *pixelAddr;
+                colorHigh = *(pixelAddr + 1);
+                pixel = colorHigh >> 7;
+            }
+            else{
+                const Word tileIndex = currentTileX + currentTileY * tileSizeX;
+            
+                const Word tileWidthByte = bpp8 ? 8 : 4;
+            
+                Byte* tileStart = vRamTiles + boundary * baseTileIndex + tileOffset * tileIndex;
+            
+                const Word verticalFactor = flipV ? -1 : 1;
+                const Word horizontalFactor = flipH ? -1 : 1;
+            
+                const Word verticalWidth = flipV ? 7 * tileWidthByte : 0;
+                const Word horizontalWidth = flipH ? (bpp8 ? 7 : 3) : 0;
+            
+                const Word bitWidthInTile = bpp8 ? inTileX : inTileX / 2;
+            
+                // 8px x 4 bit = 32 bit = 4 byte, bei 8bbp 8 byte
+                const Word pixelIndex = (verticalWidth + verticalFactor * inTileY * tileWidthByte) + (horizontalWidth + horizontalFactor * bitWidthInTile);
+                if(tileStart + pixelIndex >= lcd->vramSync.data() + lcd->vramSync.size())
+                    continue;
+                pixel = *(tileStart + pixelIndex);
+                if(!bpp8){
+                    if((inTileX & 1) ^ flipH) pixel >>= 4;
+                    pixel &= 0xF;
+                }
+            }
+            
+            Byte paletteIndex =  bpp8 ? pixel : pixel | (paletteBank << 4);
+
+            if(sprite.attr0.state.gfxMode == 0b11){}
+            else if(LCDCONTROL.state.useOBJExtendedPalettes & bpp8 && objExtendedPalette.ptr != nullptr){
                 colorLow = objExtendedPalette.ptr[2 * Word(paletteIndex) + sprite.attr2.state.paletteBank * 0x200];
                 colorHigh = objExtendedPalette.ptr[2 * Word(paletteIndex) + sprite.attr2.state.paletteBank * 0x200 + 1];
             }
@@ -534,6 +571,7 @@ void PPU::drawBG(const int index)
     auto [bgrX, bgrY] = isAffine ? (
             isBitmap ? bitmapBgrSizes[CONTROL.state.screenSize] : affineBgrSizes[CONTROL.state.screenSize]
     ) : regularBgrSizes[CONTROL.state.screenSize];
+    bool skipPixel = !lcd->vramIsMapped((isB ? 0x200000 : 0) + (screenBaseBlock * screenblockSize)) || !lcd->vramIsMapped((isB ? 0x200000 : 0) + (characterBaseBlock * chrblockSize));
     Byte* entries = lcd->vramSync.data() + lcd->getVramOffset(isB ? 0x200000 : 0) + (screenBaseBlock * screenblockSize); // BG Vram bei 0x06000000 (A) und 0x06200000 (B)
     Byte* chrEntries = lcd->vramSync.data() + lcd->getVramOffset(isB ? 0x200000 : 0) + (characterBaseBlock * chrblockSize);
     const Word tileWidth = bpp8 ? 0x40 : 0x20;
@@ -637,6 +675,7 @@ void PPU::drawBG(const int index)
     Byte red = color & 0b11111;
     Byte green = (color >> 5) & 0b11111;
     Byte blue = (color >> 10) & 0b11111;
+    if(skipPixel) pixel = 0;
     if(pixel > 0)
         result = {.pixel = pixel, .red = Byte(red << 3), .green = Byte(green << 3), .blue = Byte(blue << 3), .priority = (Byte)CONTROL.state.BGPriority, .layerIndex = Byte(index + 1)};
 
@@ -741,12 +780,37 @@ bool PPU::hasFrame() {
 void PPU::setPixel(int x, int y, uint32_t cr, uint32_t cg, uint32_t cb)
 {
     int index = (x + 256 * y);
+    uint32_t ucr = cr >> 2;
+    uint32_t ucg = cg >> 2;
+    uint32_t ucb = cb >> 2;
+    if(masterBright.state.mode > 0 && masterBright.state.mode < 3){
+        const Word factor = std::min(Word(16), Word(masterBright.state.factor));
+        if(masterBright.state.mode == 1){
+            ucr += ((63-ucr) * factor) >> 4;
+            ucg += ((63-ucg) * factor) >> 4;
+            ucb += ((63-ucb) * factor) >> 4;
+        }
+        else{
+            ucr -= (ucr * factor) >> 4;
+            ucg -= (ucg * factor) >> 4;
+            ucb -= (ucb * factor) >> 4;
+        }
+    }
+    ucr <<= 2; ucg <<= 2; ucb <<= 2;
     #ifndef BUILD_LIBRETRO_CORE
     uint32_t col = (255 << 24) | (cb << 16) | (cg << 8) | (cr);
+    uint32_t colFrame = (255 << 24) | (ucb << 16) | (ucg << 8) | (ucr);
     #else
     uint32_t col = (255 << 24) | (cb) | (cg << 8) | (cr << 16);
+    uint32_t colFrame = (255 << 24) | (ucb) | (ucg << 8) | (ucr << 16);
     #endif
-    lcd->backBuffer[index] = col;
+    lcd->backBuffer[index] = colFrame;
+    if(isB){
+        lcd->captureLineB[x] = col;
+    }
+    else{
+        lcd->captureLineA[x] = col;
+    }
 }
 
 

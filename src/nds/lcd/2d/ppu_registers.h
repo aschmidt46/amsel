@@ -274,8 +274,8 @@ namespace nds{
     union Attribute0_T {
         struct{
             HalfWord yCoord : 8;
-            HalfWord objectMode : 2;
-            HalfWord gfxMode : 2;
+            HalfWord objectMode : 2; // andere Namen in gbatek
+            HalfWord gfxMode : 2; // "object mode" in gbatek (bits 10-11)
             HalfWord mosaic : 1;
             HalfWord colorMode : 1;
             HalfWord spriteShape : 2;
@@ -330,6 +330,14 @@ namespace nds{
         int16_t pd;
     });
 
+    union MASTERBRIGHT_T{
+        struct{
+            HalfWord factor : 5;
+            HalfWord _unused : 9;
+            HalfWord mode : 2;
+        } state;
+        HalfWord raw = 0;
+    };
 
 
     static_assert(sizeof(OAMAttribs) == 8, "Wrong Size of OAM Attributes");

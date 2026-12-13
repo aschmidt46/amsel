@@ -28,9 +28,8 @@ Jedes System enthält einen Debugger, der mehr oder weniger Funktionalität enth
 ### Nintendo DS
 - Die meiste Peripherie ist implementiert
 - Firmware lässt sich booten
-- 2D Engines haben noch nicht alle Funktionalität
 - 3D GPU WIP
-- Audio fehlt
+- Audio funktioniert größtenteils
 - Wifi fehlt
 - Touch-Eingabe wird nicht vom Web frontend unterstützt
 

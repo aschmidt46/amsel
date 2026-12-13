@@ -28,9 +28,8 @@ Every system comes with a built in debugger that is more or less feature-rich de
 ### Nintendo DS
 - Most peripherals are implemented
 - firmware boots
-- 2D engines have some functionality missing (extended affine modes, bitmap sprites)
 - 3D engine WIP
-- audio missing
+- audio mostly working
 - wifi missing
 - Web frontend does not have support for touch input
 

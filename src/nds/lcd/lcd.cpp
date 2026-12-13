@@ -295,16 +295,10 @@ Byte nds::LCD::readRegister(Word addr, bool isNDS9)
         return capture.onRead(addr);
     }
 
-    if(addr >= 0x04000000 && addr < 0x0400006C){
+    if(addr >= 0x04000000 && addr < 0x0400006E){
         return aRegisters[addr - 0x04000000];
     }
-    if(addr == 0x0400006C){
-        return masterBright.raw;
-    }
-    if(addr == 0x0400006D){
-        return masterBright.raw >> 8;
-    }
-    if(addr >= 0x04001000 && addr < 0x0400106C){
+    if(addr >= 0x04001000 && addr < 0x0400106E){
         return bRegisters[addr - 0x04001000];
     }
     std::cout << "Unknwon LCD reg read " << addr << "\n";
@@ -338,7 +332,7 @@ void nds::LCD::writeRegister(Word addr, Byte val, bool isNDS9)
         capture.onWrite(addr, val);
     }
 
-    else if(addr >= 0x04000000 && addr < 0x0400006C){
+    else if(addr >= 0x04000000 && addr < 0x0400006E){
         aRegisters[addr - 0x04000000] = val;
         if(vCount >= 192){
             engineA.writePPURegister(addr, val);
@@ -348,13 +342,7 @@ void nds::LCD::writeRegister(Word addr, Byte val, bool isNDS9)
             q.enqueue(t);
         }
     }
-    else if(addr == 0x0400006C){
-        masterBright.state.factor = val & 0x1F;
-    }
-    else if(addr == 0x0400006D){
-        masterBright.state.mode = val >> 6;
-    }
-    else if(addr >= 0x04001000 && addr < 0x0400106C){
+    else if(addr >= 0x04001000 && addr < 0x0400106E){
         bRegisters[addr - 0x04001000] = val;
         if(vCount >= 192){
             engineB.writePPURegister(addr - 0x1000, val);

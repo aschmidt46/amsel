@@ -29,15 +29,6 @@ namespace nds{
         Byte raw = 0;
     };
 
-    union MASTERBRIGHT_T{
-        struct{
-            HalfWord factor : 5;
-            HalfWord _unused : 9;
-            HalfWord mode : 2;
-        } state;
-        HalfWord raw = 0;
-    };
-
     struct MemoryWrite{
         Word addr = 0;
         Byte val = 0;
@@ -99,12 +90,11 @@ namespace nds{
         // ACHTUNG, [7] existiert nicht, [6] ist Bank G, [8] ist Bank H, [9] ist Bank I
         std::array<VRAMCNT_T, 10> vramControl = {};
         std::array<Byte, 0xA4000> vram = {};
-        MASTERBRIGHT_T masterBright = {.raw = 0};
         
         std::array<Byte, 0xA4000> vramSync = {};
         // Achtung, enthält aktuell auch Register, die eigentlich nicht lesbar sind
-        std::array<Byte, 0x6C> aRegisters = {};
-        std::array<Byte, 0x6C> bRegisters = {};
+        std::array<Byte, 0x6E> aRegisters = {};
+        std::array<Byte, 0x6E> bRegisters = {};
 
         moodycamel::ReaderWriterQueue<RenderEvent> q;
         moodycamel::ReaderWriterQueue<Event3D> q3D;
@@ -134,6 +124,8 @@ namespace nds{
         uint32_t* framebuffer;
         size_t framebufferSize = 0;
         uint32_t* backBuffer;
+        std::array<uint32_t, 256> captureLineA{};
+        std::array<uint32_t, 256> captureLineB{};
         Word vCount = 0; // engine A + B
         LCD(SharedBus* bus) : bus(bus), engine3D(bus){
             framebufferSize = 256*192*2;

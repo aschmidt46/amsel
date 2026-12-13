@@ -331,6 +331,12 @@ void PPU::writePPURegister(Word addr, Byte val)
     else if(addr == 0x04000057){
         BRIGHTNESS_FADE.raw = (BRIGHTNESS_FADE.raw & 0x00FFFFFF) | (Word(val) << 24);
     }
+    else if(addr == 0x0400006C){
+        masterBright.state.factor = val & 0x1F;
+    }
+    else if(addr == 0x0400006D){
+        masterBright.state.mode = val >> 6;
+    }
 }
 
 Byte PPU::readPPURegister(Word addr)
