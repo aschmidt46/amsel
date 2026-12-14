@@ -60,6 +60,43 @@ namespace nds{
             return v;
         }
 
+        int32_t operator*(const vec4 &rhs) const{
+            int64_t res = x * rhs.x + y * rhs.y + z * rhs.z;
+            res >>= 9;
+
+            return res;
+        }
+
+        vec4 operator+(const vec4 &rhs) const{
+            vec4 res;
+            res.x = x + rhs.x;
+            res.y = y + rhs.y;
+            res.z = z + rhs.z;
+            res.w = w + rhs.w;
+
+            return res;
+        }
+
+        vec4 operator/(const int32_t &rhs) const{
+            vec4 res;
+            res.x = x / rhs;
+            res.y = y / rhs;
+            res.z = z / rhs;
+            res.w = w / rhs;
+
+            return res;
+        }
+
+        vec4 operator-() const{
+            vec4 res;
+            res.x = -x;
+            res.y = -y;
+            res.z = -z;
+            res.w = -w;
+
+            return res;
+        }
+
         std::pair<int16_t, int16_t> stTransform(const mat4x4 &rhs) const{
             int64_t s, t;
 

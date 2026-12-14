@@ -72,6 +72,8 @@ namespace nds{
             int32_t Nx = 0; // mit 9 bit frac
             int32_t Ny = 0;
             int32_t Nz = 0;
+            std::array<Light, 4> lights;
+            ReflectionColors reflection;
         } geometry;
 
         inline uint16_t circularIncrement(const uint16_t cur, const Polygon &p, int inc) const{
@@ -92,6 +94,7 @@ namespace nds{
         uint32_t getColour(const Polygon &p, const std::array<int32_t, 10> &attribs);
         uint32_t fetchTexel(const Polygon &p, int32_t s, int32_t t);
 
+        // Zustand rendering engine
         struct {
             std::array<int32_t, 10> attributesL;
             std::array<int32_t, 10> attributesR;
@@ -174,6 +177,7 @@ namespace nds{
         DISP3DCNT_T DISP3DCNT = {.raw = 0};
         
         public:
+        bool disableTextures = false;
         inline size_t getCmdFifoSize() const{
             return commandFifoSize;
         };

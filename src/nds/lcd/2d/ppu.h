@@ -24,6 +24,7 @@ namespace nds{
         // Vram
         public:
         MASTERBRIGHT_T masterBright = {.raw = 0};
+        std::array<PIXEL_T, 256> lineBuffer;
         std::vector<Byte> paletteRam;
         std::vector<Byte> oamAttribs;
 

@@ -181,7 +181,7 @@ uint32_t nds::GPU::getColour(const Polygon &p, const std::array<int32_t, 10> &at
     }
 
 
-    if(p.texParam.state.textureFormat == 0){ // keine Textur
+    if(p.texParam.state.textureFormat == 0 || disableTextures){ // keine Textur
         return attribs[4] | (attribs[5] << 8) | (attribs[6] << 16) | (0xFF << 24);
     }
     else if(p.texParam.state.textureFormat == 1){ // 3 bit alpha, 5 bit palette

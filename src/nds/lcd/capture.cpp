@@ -17,8 +17,8 @@ HalfWord nds::VideoCapture::getPixelA(Word scanline, Word pixel)
         bpp8 = lcd->engine3D.framebuffer[scanline * 256 + pixel];
     }
     else{
-        bpp8 = (scanline >= 192) ? lcd->captureLineB[pixel] : lcd->captureLineA[pixel];
-        // bpp8 = lcd->backBuffer[(lcd->engineA.framebufferOffset*256*192) + (scanline * 256) + pixel];
+        auto p = (scanline >= 192 && lcd->engineB.framebufferOffset) ? lcd->engineB.lineBuffer[pixel] : lcd->engineA.lineBuffer[pixel];
+        bpp8 = (0xFF << 24) | (Word(p.blue) << 16) | (Word(p.green) << 8) | Word(p.red);
     }
     // 8 bits pro farbe -> 5 bit plus alpha bit
     return ((bpp8 >> 3) & 31u) | ((bpp8 >> 6) & (31u << 5)) | (((bpp8 >> 9) & (31u << 10))) | (((bpp8 >> 24) > 0) << 15);

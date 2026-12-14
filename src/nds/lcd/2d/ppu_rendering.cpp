@@ -152,15 +152,6 @@ void PPU::renderScanline()
                 fun = &PPU::drawPixelMode6; // ------------------------------------------------------------ ACHTUNG
                 break;
         }
-        if(LCDCONTROL.state.displayMode == 0){
-            for(; currentCycle < 256; currentCycle++){
-                setPixel(currentCycle, currentScanline + 192 * framebufferOffset, 255, 255, 255);
-            }
-            return;
-        }
-        else if(LCDCONTROL.state.displayMode == 2){
-            fun = &PPU::drawPixelLCDC;
-        }
 
         // Warten auf 3D thread
         if(LCDCONTROL.state.bg0_use3d && !isB){
@@ -172,12 +163,13 @@ void PPU::renderScanline()
         }
 
         const auto bd = getBackdrop();
-        for(; currentCycle < 256; currentCycle++){
+        for(currentCycle = 0; currentCycle < 256; currentCycle++){
 
             layerOrderSize = 1;
             layerOrder[0] = bd;
             auto output = (this->*fun)();
-            setPixel(currentCycle, currentScanline + 192 * framebufferOffset, output.red, output.green, output.blue);
+            lineBuffer[currentCycle] = output;
+            // setPixel(currentCycle, currentScanline + 192 * framebufferOffset, output.red, output.green, output.blue);
             
             if(currentCycle == debugX && currentScanline == debugY){
                 debugPixel = output;
@@ -198,6 +190,22 @@ void PPU::renderScanline()
             for(int i = 0; i < 2; i++){
                 BG_REFERENCE_LINE_X[i] += sign_extend_n_32(BG_PA[i], 16);
                 BG_REFERENCE_LINE_Y[i] += sign_extend_n_32(BG_PC[i], 16);
+            }
+        }
+        if(LCDCONTROL.state.displayMode == 0){
+            for(currentCycle = 0; currentCycle < 256; currentCycle++){
+                setPixel(currentCycle, currentScanline + 192 * framebufferOffset, 255, 255, 255);
+            }
+        }
+        else if(LCDCONTROL.state.displayMode == 2){
+            for(currentCycle = 0; currentCycle < 256; currentCycle++){
+                auto out = drawPixelLCDC();
+                setPixel(currentCycle, currentScanline + 192 * framebufferOffset, out.red, out.green, out.blue);
+            }
+        }
+        else{
+            for(currentCycle = 0; currentCycle < 256; currentCycle++){
+                setPixel(currentCycle, currentScanline + 192 * framebufferOffset, lineBuffer[currentCycle].red, lineBuffer[currentCycle].green, lineBuffer[currentCycle].blue);
             }
         }
     }
@@ -1141,7 +1149,7 @@ PIXEL_T nds::PPU::drawPixelMode6(){
 
 PIXEL_T nds::PPU::drawPixelLCDC()
 {
-    const int pixelY = currentScanline + framebufferOffset * 192;
+    const int pixelY = currentScanline;// + framebufferOffset * 192;
     int index = currentCycle + 256 * pixelY;
     Word vramBase = 0x06800000 + LCDCONTROL.state.vramBlock * 0x20000;
     Byte lower = lcd->readSyncedMemory(vramBase + 2 * index);

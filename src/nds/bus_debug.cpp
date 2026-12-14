@@ -224,6 +224,9 @@ void nds::SharedBus::extendedDebugMenu()
         std::ofstream out("memdump-nds9.txt");
         memdump9(out);
     }
+    if(ImGui::Button("Disable Textures")){
+        lcd->engine3D.disableTextures = !lcd->engine3D.disableTextures;
+    }
     if(ImGui::Button("PPU Registers")){
         showPPURegisters = !showPPURegisters;
     }

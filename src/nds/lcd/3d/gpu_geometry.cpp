@@ -618,6 +618,40 @@ void nds::GPU::NORMAL(const FIFOCommand &cmd)
         geometry.nextS = st.first;
         geometry.nextT = st.second;
     }
+
+    vec4 n = vec4(geometry.Nx, geometry.Ny, geometry.Nz, 0) * matrixStack.currentDirection;
+    geometry.Nx = n.x; geometry.Ny = n.y; geometry.Nz = n.z;
+
+    uint32_t r = geometry.reflection.rEmission << 14;
+    uint32_t g = geometry.reflection.gEmission << 14;
+    uint32_t b = geometry.reflection.bEmission << 14;
+
+    for(int i = 0; i < 4; i++){
+        if((geometry.polygonAttr.state.light >> i) & 1){
+            int32_t diffuseLevel = std::max(0, -(geometry.lights[i].d * n));
+            int32_t inter = std::max(0, (-geometry.lights[i].halfVector) * n);
+            int64_t shininessLevel = (int64_t(inter) * inter) >> 9;
+            if(geometry.reflection.enableTable){
+                shininessLevel = std::clamp(shininessLevel >> 2, int64_t(0), int64_t(127)); // 9 bit fractional -> 7 bit (0-127)
+                shininessLevel = shininess[shininessLevel] << 1; // 8 bit fractional -> 9 bit
+            }
+
+            r += geometry.reflection.rSpecular * geometry.lights[i].red * shininessLevel;
+            r += geometry.reflection.rDiffuse * geometry.lights[i].red * diffuseLevel;
+            r += (geometry.reflection.rAmbient << 9) * geometry.lights[i].red;
+
+            g += geometry.reflection.gSpecular * geometry.lights[i].green * shininessLevel;
+            g += geometry.reflection.gDiffuse * geometry.lights[i].green * diffuseLevel;
+            g += (geometry.reflection.gAmbient << 9) * geometry.lights[i].green;
+
+            b += geometry.reflection.bSpecular * geometry.lights[i].blue * shininessLevel;
+            b += geometry.reflection.bDiffuse * geometry.lights[i].blue * diffuseLevel;
+            b += (geometry.reflection.bAmbient << 9) * geometry.lights[i].blue;
+        }
+    }
+    r >>= 14; g >>= 14; b >>= 14;
+    r = std::min(r, 31u); g = std::min(g, 31u); b = std::min(b, 31u);
+    geometry.colour.raw = (r) | ((g) << 5) | (b << 10);
 }
 
 void nds::GPU::TEXCOORD(const FIFOCommand &cmd)
@@ -721,22 +755,61 @@ void nds::GPU::PLTT_BASE(const FIFOCommand &cmd)
 
 void nds::GPU::DIF_AMB(const FIFOCommand &cmd)
 {
+    geometry.reflection.rDiffuse = (cmd.params[0] >> 0) & 31;
+    geometry.reflection.gDiffuse = (cmd.params[0] >> 5) & 31;
+    geometry.reflection.bDiffuse = (cmd.params[0] >> 10) & 31;
+
+    geometry.reflection.useDiffuseAsVertexColor = (cmd.params[0] >> 15) & 1;
+
+    geometry.reflection.rAmbient = (cmd.params[0] >> 16) & 31;
+    geometry.reflection.gAmbient = (cmd.params[0] >> 21) & 31;
+    geometry.reflection.bAmbient = (cmd.params[0] >> 26) & 31;
+
+    if(geometry.reflection.useDiffuseAsVertexColor){ // überschreibt COLOR befehl
+        geometry.colour.raw = cmd.params[0] & 0xFFFF;
+    }
 }
 
 void nds::GPU::SPE_EMI(const FIFOCommand &cmd)
 {
+    geometry.reflection.rSpecular = (cmd.params[0] >> 0) & 31;
+    geometry.reflection.gSpecular = (cmd.params[0] >> 5) & 31;
+    geometry.reflection.bSpecular = (cmd.params[0] >> 10) & 31;
+
+    geometry.reflection.enableTable = (cmd.params[0] >> 15) & 1;
+
+    geometry.reflection.rEmission = (cmd.params[0] >> 16) & 31;
+    geometry.reflection.gEmission = (cmd.params[0] >> 21) & 31;
+    geometry.reflection.bEmission = (cmd.params[0] >> 26) & 31;
 }
 
 void nds::GPU::LIGHT_VECTOR(const FIFOCommand &cmd)
 {
+    Word n = cmd.params[0] >> 30;
+    int32_t x = sign_extend_n_32(cmd.params[0] & 0x3FF, 10);
+    int32_t y = sign_extend_n_32((cmd.params[0] >> 10) & 0x3FF, 10);
+    int32_t z = sign_extend_n_32((cmd.params[0] >> 20) & 0x3FF, 10);
+    vec4 v = vec4(x,y,z, 0);
+    v = v * matrixStack.currentDirection;
+    geometry.lights[n].halfVector = (v + vec4(0,0,-1 << 9,0)) / 2;
+    geometry.lights[n].d = vec4(v.x,v.y,v.z,0);
 }
 
 void nds::GPU::LIGHT_COLOR(const FIFOCommand &cmd)
 {
+    Word n = cmd.params[0] >> 30;
+    geometry.lights[n].red = cmd.params[0] & 31;
+    geometry.lights[n].green = (cmd.params[0] >> 5) & 31;
+    geometry.lights[n].blue = (cmd.params[0] >> 10) & 31;
 }
 
 void nds::GPU::SHININESS(const FIFOCommand &cmd)
 {
+    for(int i = 0; i < 32; i++){
+        for(int j = 0; j < 4; j++){
+            shininess[i * 4 + j] = (cmd.params[i] >> (j * 8)) & 0xFF;
+        }
+    }
 }
 
 void nds::GPU::BEGIN_VTXS(const FIFOCommand &cmd)

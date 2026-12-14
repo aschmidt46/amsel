@@ -177,4 +177,29 @@ namespace nds{
         uint16_t nextL, nextR; // index
 
     };
+
+    struct Light{
+        uint32_t red;
+        uint32_t green;
+        uint32_t blue;
+        vec4 d;
+        vec4 halfVector;
+    };
+
+    struct ReflectionColors{
+        bool enableTable;
+        bool useDiffuseAsVertexColor;
+        uint32_t rDiffuse;
+        uint32_t gDiffuse;
+        uint32_t bDiffuse;
+        uint32_t rAmbient;
+        uint32_t gAmbient;
+        uint32_t bAmbient;
+        uint32_t rSpecular;
+        uint32_t gSpecular;
+        uint32_t bSpecular;
+        uint32_t rEmission;
+        uint32_t gEmission;
+        uint32_t bEmission;
+    };
 }
