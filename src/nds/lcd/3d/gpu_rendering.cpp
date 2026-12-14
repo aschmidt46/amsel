@@ -86,6 +86,7 @@ void nds::GPU::renderScanline(const int y)
                     }
 
                     uint32_t c = getColour(p, render.attributesPixel);
+                    c = blendColour(p, c, render.attributesPixel);
 
                     if((c >> 24) == 0) continue;
 
@@ -182,7 +183,7 @@ uint32_t nds::GPU::getColour(const Polygon &p, const std::array<int32_t, 10> &at
 
 
     if(p.texParam.state.textureFormat == 0 || disableTextures){ // keine Textur
-        return attribs[4] | (attribs[5] << 8) | (attribs[6] << 16) | (0xFF << 24);
+        return attribs[4] | (attribs[5] << 8) | (attribs[6] << 16) | ((p.attr.state.alpha << 3) << 24);
     }
     else if(p.texParam.state.textureFormat == 1){ // 3 bit alpha, 5 bit palette
         const Word texelIndex = texelS + texelT * (8 << p.texParam.state.textureSSize);
@@ -298,6 +299,47 @@ uint32_t nds::GPU::getColour(const Polygon &p, const std::array<int32_t, 10> &at
         return make32bitColour(colour, 0xFF * (colour >> 15));
     }
     return 0;
+}
+
+uint32_t nds::GPU::blendColour(const Polygon &p, const uint32_t c, const std::array<int32_t, 10> &attribs)
+{
+    uint32_t r = (c >> 2) & 0x3F;
+    uint32_t g = (c >> 10) & 0x3F;
+    uint32_t b = (c >> 18) & 0x3F;
+    uint32_t a = (c >> 26) & 0x3F;
+    if(p.attr.state.polygonMode == 0){
+        r = ((r+1)*((attribs[4] >> 2)+1)-1) >> 6;
+        g = ((g+1)*((attribs[5] >> 2)+1)-1) >> 6;
+        b = ((b+1)*((attribs[6] >> 2)+1)-1) >> 6;
+        a = ((a+1)*(((p.attr.state.alpha) << 1)+1)-1) >> 6;
+    }
+    else if(p.attr.state.polygonMode == 1){
+        if(a == 0) { r = attribs[4] >> 2; } else if(a == 31) { r = r; } else { r = (r * a + (attribs[4] >> 2)*(63 - a)) >> 6; }
+        if(a == 0) { g = attribs[5] >> 2; } else if(a == 31) { g = g; } else { g = (g * a + (attribs[5] >> 2)*(63 - a)) >> 6; }
+        if(a == 0) { b = attribs[6] >> 2; } else if(a == 31) { b = b; } else { b = (b * a + (attribs[6] >> 2)*(63 - a)) >> 6; }
+        a = p.attr.state.alpha << 1;
+    }
+    else if(p.attr.state.polygonMode == 2){
+            HalfWord rs = *(HalfWord*)(toonTable.data() + 2*(attribs[4] >> 3));
+            HalfWord gs = rs;
+            HalfWord bs = rs;
+            rs &= 31;
+            rs <<= 1;
+            gs = (gs >> 5) & 31;
+            gs <<= 1;
+            bs = (bs >> 10) & 31;
+            bs <<= 1;
+            r = ((r + 1)*(rs+1)-1) >> 6;
+            g = ((g + 1)*(gs+1)-1) >> 6;
+            b = ((b + 1)*(bs+1)-1) >> 6;
+            a = ((a+1)*((p.attr.state.alpha << 1)+1)-1) >> 6;
+            if(DISP3DCNT.state.polygonAttrShading){
+                r = std::min(r+rs, 63u);
+                g = std::min(g+gs, 63u);
+                b = std::min(b+bs, 63u);
+            }
+    }
+    return (r << 2) | (g << 10) | (b << 18) | (a << 26);
 }
 
 uint32_t nds::GPU::fetchTexel(const Polygon &p, int32_t s, int32_t t)

@@ -92,6 +92,7 @@ namespace nds{
         }
 
         uint32_t getColour(const Polygon &p, const std::array<int32_t, 10> &attribs);
+        uint32_t blendColour(const Polygon &p, const uint32_t c, const std::array<int32_t, 10> &attribs);
         uint32_t fetchTexel(const Polygon &p, int32_t s, int32_t t);
 
         // Zustand rendering engine
