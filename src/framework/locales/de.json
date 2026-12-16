@@ -139,6 +139,8 @@
         "Oben-Unten",
         "Links-Rechts",
         "Oben Groß, unten klein",
-        "Unten Groß, oben klein"
+        "Unten Groß, oben klein",
+        "X-Taste",
+        "Y-Taste"
     ]
 }

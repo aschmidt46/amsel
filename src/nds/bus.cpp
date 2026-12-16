@@ -319,21 +319,33 @@ size_t nds::SharedBus::tick()
 }
 
 void nds::SharedBus::press(int i){
-    KEYINPUT.raw &= ~(1u << i);
-    if(KEYCNT.raw & (1u << 14)){ // IRQ enable
-        if(KEYCNT.raw & (1u << i)){
-            if(KEYCNT.raw & (1u << 15)){ // AND
-                if((KEYINPUT.raw & 0b1111111111u) == 0){
+    if(i < 16){
+        KEYINPUT.raw &= ~(1u << i);
+        if(KEYCNT.raw & (1u << 14)){ // IRQ enable
+            if(KEYCNT.raw & (1u << i)){
+                if(KEYCNT.raw & (1u << 15)){ // AND
+                    if((KEYINPUT.raw & 0b1111111111u) == 0){
+                        setIF(12, true);
+                    }
+                }
+                else{
                     setIF(12, true);
                 }
             }
-            else{
-                setIF(12, true);
-            }
         }
+    }
+    else{
+        i -= 16;
+        EXKEYINPUT &= ~(1u << i);
     }
 }
 
 void nds::SharedBus::release(int i){
-    KEYINPUT.raw |= (1u << i);
+    if(i < 16){
+        KEYINPUT.raw |= (1u << i);
+    }
+    else{
+        i -= 16;
+        EXKEYINPUT |= (1u << i);
+    }
 }

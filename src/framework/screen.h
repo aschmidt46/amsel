@@ -133,8 +133,7 @@ class Screen{
 
     std::vector<unsigned int> screenTextures;
 
-    int width = 256, height = 240; // Wird immer durch Einstellungen überschrieben
-
+    
     std::vector<int> iResolutionX;
     std::vector<int> iResolutionY;
     
@@ -147,6 +146,7 @@ class Screen{
     
     public:
     
+    int width = 256, height = 240; // Wird immer durch Einstellungen überschrieben
     int touchX0 = -1;
     int touchX1 = -1;
     int touchY0 = -1;

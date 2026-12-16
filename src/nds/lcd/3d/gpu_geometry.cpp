@@ -2,6 +2,7 @@
 #include "../../bus.h"
 #include "framework/stringlib.h"
 #include "framework/global.h"
+#include <algorithm>
 
 using namespace nds;
 
@@ -85,6 +86,7 @@ void nds::GPU::swapBuffers() // Das ist die tatsächliche Ausführung nach VBlan
 {
     vertexRam.swap(vertexRamRender);
     polyRam.swap(polyRamRender);
+    std::stable_sort(polyRamRender.begin(), polyRamRender.end());
     for(auto &i : currentPolyIndices){
         i = 0xFFFF;
     }
@@ -404,6 +406,7 @@ void nds::GPU::pushPolygon()
     currentPolygon.attr = geometry.polygonAttr;
     currentPolygon.texParam = geometry.currentTexParam;
     currentPolygon.paletteBaseAddress = geometry.paletteBaseAddress;
+    if(currentPolygon.attr.state.alpha < 31) currentPolygon.sortKey = 1000000; // Transparente Polygone zuletzt
     polyRam.push_back(currentPolygon);
     currentPolygon.numVertices = origNumVertices; // reset für nächstes Polygon
 }

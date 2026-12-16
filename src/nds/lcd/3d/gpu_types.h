@@ -175,7 +175,11 @@ namespace nds{
 
         uint16_t curL, curR; // index
         uint16_t nextL, nextR; // index
+        size_t sortKey = 0;
 
+        bool operator<(const Polygon &rhs) const{
+            return sortKey < rhs.sortKey;
+        }
     };
 
     struct Light{

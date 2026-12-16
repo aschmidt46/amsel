@@ -139,6 +139,8 @@
         "top-bottom",
         "left-right",
         "Emphasize top",
-        "Emphasize bottom"
+        "Emphasize bottom",
+        "X-Button",
+        "Y-Button"
     ]
 }

@@ -13,6 +13,8 @@ enum AmselControlAction : int{
     AmselControlAction_ButtonSelect = 7,
     AmselControlAction_ButtonL = 8,
     AmselControlAction_ButtonR = 9,
+    AmselControlAction_ButtonX = 10,
+    AmselControlAction_ButtonY = 11,
     AmselControlAction_Invalid = 99,
 };
 

@@ -754,7 +754,7 @@ void Gui::render()
                 for(auto bp : breakpointsOP){
                   console->addBreakpointOP(bp);
                 }
-                screen->updateFramebufferSize(globalConfig.sizeX, globalConfig.sizeY);
+                screen->updateFramebufferSize(screen->width, screen->height);
               }
             }
             // if(ImGui::MenuItem("Auswerfen")){

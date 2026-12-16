@@ -102,6 +102,7 @@ namespace nds{
             std::array<int32_t, 10> attributesPixel;
             bool manualTranslucentPolygonYSorting = false; 
             bool depthBufferingUseW = false; // sonst z/w
+            std::array<bool,256> stencil{false};
         } render;
 
         union {

@@ -37,7 +37,7 @@ const static std::array<ScreenConfiguration, 4> screenConfs = {{
 //           0  1   2     3      4     5    6    7    8  9
 // KEYINPUT: A, B, SEL, START, Right, Left, Up, Down, R, L
 // Address:  UpDwn Lft   Rgt    A      B   Sta  Sel   -  -
-constexpr int translateKeypad[16] = {6, 7, 5, 4, 0, 1, 3, 2, 9, 8, 0, 0, 0, 0, 0, 0};
+constexpr int translateKeypad[16] = {6, 7, 5, 4, 0, 1, 3, 2, 9, 8, 16, 17, 0, 0, 0, 0};
 
 void NDSImplementation::setAddressOf(int i, int to){
 
@@ -274,9 +274,9 @@ ControlOptions *NDSImplementation::getControlOptions()
 void NDSImplementation::initializeControls()
 {
     controls.controllers = {
-        std::vector<std::pair<int,int>>(defaultController1.begin(), defaultController1.begin() + 10)
+        std::vector<std::pair<int,int>>(defaultController1.begin(), defaultController1.begin() + 12)
     };
-    controls.mapping = std::vector<AmselControlAction>(defaultMapping.begin(), defaultMapping.begin() + 10);
+    controls.mapping = std::vector<AmselControlAction>(defaultMapping.begin(), defaultMapping.begin() + 12);
     Console::loadMappings();
 }
 
@@ -465,7 +465,7 @@ std::vector<SystemOption> NDSImplementation::options = {
 
 ControlOptions NDSImplementation::controls = {
     .numControllers = 1,
-    .numButtons = 10, // eigentlich 12
+    .numButtons = 12,
     .controllers = {
         //std::vector<std::pair<int,int>>(defaultController1.begin(), defaultController1.begin() + 10)
     },

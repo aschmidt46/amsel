@@ -23,6 +23,7 @@ void nds::GPU::renderScanline(const int y)
     for(int x = 0; x < 256; x++){
         depthBuffer[x + y * 256] = clearDepth * 0x200;
         framebuffer[x + y * 256] = 0;
+        render.stencil[x] = false;
     }
 
     for(auto &p : polyRamRender){
@@ -89,6 +90,26 @@ void nds::GPU::renderScanline(const int y)
                     c = blendColour(p, c, render.attributesPixel);
 
                     if((c >> 24) == 0) continue;
+
+                    if(DISP3DCNT.state.enableAlphaBlending && (c >> 24) < 0xFF && (framebuffer[x + y * 256] >> 24) > 0){ // alpha blending
+                        const Word o = framebuffer[x + y * 256];
+                        // eigentlich in 5 bit, ich will aber nicht nochmal konvertieren
+                        const Word nr = (c) & 0xFF;
+                        const Word ng = (c >> 8) & 0xFF;
+                        const Word nb = (c >> 16) & 0xFF;
+                        const Word pa = (c >> 24) & 0xFF;
+
+                        const Word ored = (o) & 0xFF;
+                        const Word og = (o >> 8) & 0xFF;
+                        const Word ob = (o >> 16) & 0xFF;
+                        const Word oa = (o >> 24) & 0xFF;
+
+                        const Word r = ((nr * (pa + 1)) + ored*(255-pa)) >> 8;
+                        const Word g = ((ng * (pa + 1)) + og*(255-pa)) >> 8;
+                        const Word b = ((nb * (pa + 1)) + ob*(255-pa)) >> 8;
+                        const Word a = std::max(pa, oa);
+                        c  = r | (g << 8) | (b << 16) | (a << 24);
+                    }
 
                     framebuffer[x + y * 256] = c;
                     if(render.depthBufferingUseW)
