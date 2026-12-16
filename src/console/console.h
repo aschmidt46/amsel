@@ -150,9 +150,14 @@ class Console{
 
     virtual void displayRegisters() = 0;
 
+    std::vector<AmselControlAction> getButtonsWeb();
+
     #ifdef BUILD_WEB
       val accessFramebufferJS() {
           return val( typed_memory_view(this->getX() * this->getY() * 4, this->accessFramebuffer()));
+      }
+      val accessFramebufferJSI(int i) {
+          return val( typed_memory_view(this->getX() * this->getY() * 4, this->accessFramebuffer(i)));
       }
     #endif
 

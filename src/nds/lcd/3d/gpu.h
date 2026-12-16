@@ -198,8 +198,8 @@ namespace nds{
         }
         ~GPU(){
         }
-        std::array<GPUSlotAllocation, 4> textureRearPlane = {{nullptr, 0}}; // Jeweils 128KB
-        std::array<GPUSlotAllocation, 6> texturePalette = {{nullptr, 0}}; // Jeweils 16KB
+        std::array<GPUSlotAllocation, 4> textureRearPlane = {{{nullptr, 0}}}; // Jeweils 128KB
+        std::array<GPUSlotAllocation, 6> texturePalette = {{{nullptr, 0}}}; // Jeweils 16KB
         void swapBuffers();
         
         void writeRegister(Word addr, Byte val);

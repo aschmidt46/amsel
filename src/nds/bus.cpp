@@ -291,7 +291,7 @@ void nds::SharedBus::clock()
 
 }
 
-size_t nds::SharedBus::tick()
+uint64_t nds::SharedBus::tick()
 {
 
     [[unlikely]] if(bus9->cpu.debug){
@@ -301,14 +301,14 @@ size_t nds::SharedBus::tick()
 
     scheduler->handleDueEvents();
 
-    size_t maxCycles = std::min(maxConsecutiveCycles, std::max(scheduler->getNextEventAt() - clocks, size_t{1}));
+    uint64_t maxCycles = std::min(maxConsecutiveCycles, std::max(scheduler->getNextEventAt() - clocks, uint64_t{1}));
 
     bus7->cpu.runFor(bus7->interruptPending, maxCycles);
     bus7->clocks += maxCycles;
     bus9->cpu.runFor(bus9->interruptPending, bus9->IME.raw & 1u, 2 * maxCycles);
     bus9->clocks += maxCycles;
     
-    for(size_t i = 0; i < maxCycles; i++){
+    for(uint64_t i = 0; i < maxCycles; i++){
         // bus7->clock();
         bus9->maths.clock();
         lcd->engine3D.clockGeometry();

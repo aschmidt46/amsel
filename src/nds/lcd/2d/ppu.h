@@ -140,7 +140,7 @@ namespace nds{
         public:
 
         // Gesetzt durch VRAM Mapping in LCD, immer nullptr Check machen
-        std::array<PPUAllocation, 4> bgExtendedPalette = {{nullptr, 0}}; // jeweils 8KB
+        std::array<PPUAllocation, 4> bgExtendedPalette = {{{nullptr, 0}}}; // jeweils 8KB
         PPUAllocation objExtendedPalette = {nullptr, 0}; // 8KB
 
 

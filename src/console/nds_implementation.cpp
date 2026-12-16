@@ -2,11 +2,11 @@
 #include "console.h"
 #include "framework/global.h"
 #include "framework/stringlib.h"
-// #ifdef BUILD_DESKTOP
+#ifdef BUILD_DESKTOP
 #include "framework/file_io.h"
 #include "framework/screen.h"
 #include <imgui.h>
-// #endif
+#endif
 #include "framework/locale.h"
 #include "framework/common.h"
 
@@ -74,7 +74,7 @@ nds::StartInfo NDSImplementation::constructStartInfo()
                               std::istreambuf_iterator<char>());
     }
 
-    assert(bios7 != bios9);
+    // assert(bios7 != bios9);
 
     return nds::StartInfo{.bios7 = bios7, .bios9 = bios9, .firmware = firmware, .haltAt = std::nullopt,
         .hleBoot = std::get<Toggle>(options[3]).value, .writableFirmware = std::get<Toggle>(options[4]).value};
@@ -353,7 +353,7 @@ uint8_t NDSImplementation::readCpuBus(uint64_t addr)
 
 
 void NDSImplementation::displayRegisters() {
-    // #ifdef BUILD_DESKTOP
+    #ifdef BUILD_DESKTOP
 
     if(ImGui::Button("Switch CPU")){
         nds->bus->watchARM7 = !nds->bus->watchARM7;
@@ -448,7 +448,7 @@ void NDSImplementation::displayRegisters() {
         cstrings.push_back(const_cast<char*>(stack[i].c_str()));
     int select = 1;
     ImGui::ListBox("Stack", &select, cstrings.data(), stack.size());
-    // #endif
+    #endif
 }
 
 std::vector<SystemOption> NDSImplementation::options = {

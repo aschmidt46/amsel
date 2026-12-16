@@ -21,7 +21,8 @@ namespace gba{
 
     template<typename T>
     struct Event{
-        size_t timePoint;
+        // size_t ist 32 bit in emscripten!
+        uint64_t timePoint;
         T type;
 
         union{
@@ -38,10 +39,10 @@ namespace gba{
     template<typename T, typename B>
     class Scheduler{
         std::priority_queue<Event<T>> heap;
-        size_t time = 0;
+        uint64_t time = 0;
         std::optional<Event<T>> next = {};
         B* bus;
-        size_t nextEventAt = 0;
+        uint64_t nextEventAt = 0;
 
         void handleEvent();
         inline void setNextEventTime(){
@@ -59,7 +60,7 @@ namespace gba{
             time++;
         };
         // für batching
-        inline void increaseTimeBy(const size_t count){
+        inline void increaseTimeBy(const uint64_t count){
             time+=count;
         };
         // für batching
@@ -74,7 +75,7 @@ namespace gba{
             heap.push(e);
             setNextEventTime();
         };
-        inline size_t getNextEventAt() const{
+        inline uint64_t getNextEventAt() const{
             return nextEventAt;
         }
         inline void clock(){

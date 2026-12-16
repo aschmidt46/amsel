@@ -15,10 +15,10 @@ namespace nds{
     class Timer{
         private:
         const EventType scheduleEvent = NDSEVENT_TimerOverflow7;
-        size_t numStart = 0;
+        uint64_t numStart = 0;
         Word value;
         int number;
-        size_t clocksStart = 0;
+        uint64_t clocksStart = 0;
 
         SharedBus* bus;
         ConcreteBus* cbus;

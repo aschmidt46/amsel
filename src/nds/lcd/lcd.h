@@ -131,8 +131,8 @@ namespace nds{
             framebufferSize = 256*192*2;
             framebuffer = new uint32_t[framebufferSize]();
             backBuffer = new uint32_t[framebufferSize]();
-            renderThread = std::thread(worker, this);
-            render3DThread = std::thread(worker3D, this);
+            renderThread = std::thread(&LCD::worker, this);
+            render3DThread = std::thread(&LCD::worker3D, this);
         };
         ~LCD(){
             q.enqueue(PoisonPill());

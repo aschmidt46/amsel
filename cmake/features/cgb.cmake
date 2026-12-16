@@ -8,6 +8,7 @@ FetchContent_Declare(
     GIT_REPOSITORY https://github.com/corrosion-rs/corrosion.git
     GIT_TAG master
 )
+set(Rust_TOOLCHAIN nightly)
 FetchContent_MakeAvailable(Corrosion)
 
 find_program(CXXBRIDGE cxxbridge PATHS "$ENV{HOME}/.cargo/bin/")
@@ -48,6 +49,11 @@ corrosion_import_crate(MANIFEST_PATH src/cgb/Cargo.toml FEATURES "${RUST_FEATURE
 corrosion_add_cxxbridge(rusty_bridge CRATE cgbcore FILES bridge.rs)
 # corrosion_set_env_vars(rusty_bridge "CFLAGS=-MTd" "CXXFLAGS=-MTd")
 include_directories(${CMAKE_BINARY_DIR}/corrosion_generated/cxxbridge/rusty_bridge/include)
+if(FEATURE_WEB)
+corrosion_set_env_vars(cgbcore "CXXFLAGS=-pthread")
+corrosion_add_target_rustflags(cgbcore "-Ctarget-feature=+atomics,+bulk-memory,+mutable-globals")
+corrosion_set_cargo_flags(cgbcore -Zbuild-std=panic_abort,std)
+endif()
 
 add_library(cgb_implementation src/console/console.h
 src/console/cgb_implementation.h src/console/cgb_implementation.cpp

@@ -80,7 +80,7 @@ void gba::Bus::drawScanline()
 
 }
 
-void gba::Bus::addCPUCycles(size_t cycles)
+void gba::Bus::addCPUCycles(uint64_t cycles)
 {
     cpu.addCycles(cycles);
 }
@@ -726,7 +726,7 @@ Word gba::Bus::readWord(Word addr)
     return A1 | (A2 << 8) | (A3 << 16) | (A4 << 24);
 }
 
-size_t gba::Bus::getClocks() const
+uint64_t gba::Bus::getClocks() const
 {
     return clocks;
 }

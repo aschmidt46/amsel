@@ -7,9 +7,13 @@ using namespace nds;
 
 void nds::NDS::checkBios()
 {
-    if(bus->bus7->getBiosSize() == 0 || bus->bus9->getBiosSize() == 0){
+    if(bus->bus7->getBiosSize() == 0 || bus->bus9->getBiosSize() == 0 || bus->bus7->spi.firmware.flashData.size() == 0){
         executionAllowed = false;
         sendMessage = true;
+    }
+    else{
+        executionAllowed = true;
+        sendMessage = false;
     }
 }
 
@@ -37,16 +41,19 @@ nds::NDS::NDS(const std::vector<uint8_t> &bytes, const StartInfo &info)
 void nds::NDS::loadBios7(const std::vector<uint8_t> &content)
 {
     bus->bus7->loadBios(content);
+    checkBios();
 }
 
 void nds::NDS::loadBios9(const std::vector<uint8_t> &content)
 {
     bus->bus9->loadBios(content);
+    checkBios();
 }
 
 void nds::NDS::loadFirmware(const std::vector<uint8_t> &content)
 {
     bus->bus7->spi.setFirmware(content);
+    checkBios();
 }
 
 uint8_t *nds::NDS::accessFramebuffer()
@@ -58,7 +65,7 @@ void nds::NDS::clock()
 {
     // 33 MHz
     // bus->clock();
-    size_t cycles = bus->tick();
+    uint64_t cycles = bus->tick();
 
     audioTime += cycles * audioTimePerNDSClock;
     if(audioTime >= audioTimePerSystemSample){

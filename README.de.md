@@ -31,7 +31,6 @@ Jedes System enthält einen Debugger, der mehr oder weniger Funktionalität enth
 - 3D GPU WIP
 - Audio funktioniert größtenteils
 - Wifi fehlt
-- Touch-Eingabe wird nicht vom Web frontend unterstützt
 
 ## Features
 - Persistente Einstellungen (Lautstärke, Tastenbelegungen, Sprache, etc.)

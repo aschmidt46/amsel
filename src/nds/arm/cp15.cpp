@@ -1,9 +1,9 @@
 #include "cp15.h"
 #include <iostream>
 #include "framework/stringlib.h"
-// #ifdef BUILD_DESKTOP
+#ifdef BUILD_DESKTOP
 #include <imgui.h>
-// #endif
+#endif
 #include <bitset>
 #include "arm946e-s.h"
 
@@ -137,7 +137,7 @@ Word nds::CP15::MRC(Word Cn, Word Cm, Word cp)
 
 void nds::CP15::renderTCM()
 {
-    //#ifdef BUILD_DESKTOP
+    #ifdef BUILD_DESKTOP
         ImGui::Text("ITCM End: ");
         ImGui::SameLine();
         ImGui::Text(getHex0x(itcmEnd, 8).c_str());
@@ -156,5 +156,5 @@ void nds::CP15::renderTCM()
         ImGui::Text("Exception Base: ");
         ImGui::SameLine();
         ImGui::Text(std::to_string(exceptionBase()).c_str());
-    //#endif
+    #endif
 }

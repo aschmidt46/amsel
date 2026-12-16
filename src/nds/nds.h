@@ -8,7 +8,7 @@ namespace nds{
         std::vector<Byte> bios7;
         std::vector<Byte> bios9;
         std::vector<Byte> firmware;
-        std::optional<size_t> haltAt = {};
+        std::optional<uint64_t> haltAt = {};
         bool hleBoot = true;
         bool writableFirmware = false;
     };

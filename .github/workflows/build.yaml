@@ -65,7 +65,8 @@ jobs:
       - run: curl https://sh.rustup.rs -sSf | sh -s -- -y
       - run: |
           echo "~/.cargo/bin" >> $GITHUB_PATH
-      - run: rustup target add wasm32-unknown-emscripten
+      - run: rustup target add --toolchain nightly wasm32-unknown-emscripten
+      - run: rustup component add rust-src --toolchain nightly
       - run: cargo install cargo-bundle-licenses
       - run: apt-get update
       - run: apt-get install cmake --yes

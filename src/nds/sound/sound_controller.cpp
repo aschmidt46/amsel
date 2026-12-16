@@ -1,8 +1,10 @@
 #include "sound_controller.h"
 
 #include <string>
+#ifdef BUILD_DESKTOP
 #include "imgui.h"
 #include "implot.h"
+#endif
 
 using namespace nds;
 
@@ -67,12 +69,16 @@ std::pair<double, double> nds::SoundController::getSample()
 
 void nds::SoundController::displaySoundChannels()
 {
+    #ifdef BUILD_DESKTOP
     ImGui::Begin("Sound Channels");
     if(ImGui::SliderInt("Number of Samples", &debugSamples, 10, 400)){
-        for(int i = 0; i < 16; i++){
-            channels[i].setNumDebugSamples(debugSamples);
-        }
     }
+
+    for(int i = 0; i < 16; i++){
+        if(channels[i].xBuffer.size() != (size_t)debugSamples)
+            channels[i].setNumDebugSamples(debugSamples);
+    }
+
     for(int i = 0; i < 16; i++){
         std::string channelCheckbox = "##ChannelChb"+std::to_string(i);
         ImGui::Checkbox(channelCheckbox.c_str(), &channels[i].debugUnmute);
@@ -80,4 +86,5 @@ void nds::SoundController::displaySoundChannels()
         channels[i].displayOscilloscope();
     }
     ImGui::End();
+    #endif
 }

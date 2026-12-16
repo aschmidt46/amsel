@@ -162,9 +162,10 @@ enum LocalizedString : size_t{
     NDSEmphBottom = 138,
     BindingXButton = 139,
     BindingYButton = 140,
+    ConsoleDescriptionNDS = 141,
 };
 
-constexpr size_t NUM_STRINGS = 141;
+constexpr size_t NUM_STRINGS = 142;
 
 class Locale{
     private:

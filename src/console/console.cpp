@@ -152,29 +152,61 @@ ScreenConfiguration Console::getScreenConfig() const
     return screenConf;
 }
 
+std::vector<AmselControlAction> Console::getButtonsWeb()
+{
+    const auto options = getControlOptions();
+    return options->mapping;
+}
+
 #ifdef BUILD_WEB
 
 
 EMSCRIPTEN_BINDINGS(ConsoleModule) {
+    value_object<ScreenSetting>("ScreenSetting")
+    .field("scaling", &ScreenSetting::scaling)
+    .field("xOffset", &ScreenSetting::xOffset)
+    .field("yOffset", &ScreenSetting::yOffset);
+    value_object<Rect>("Rect")
+    .field("left", &Rect::left)
+    .field("top", &Rect::top)
+    .field("right", &Rect::right)
+    .field("bottom", &Rect::bottom);
+  enum_<AmselControlAction>("AmselControlAction");
+  register_vector<AmselControlAction>("vec_control_action");
+  register_vector<ScreenSetting>("vec_screen_setting");
   register_vector<uint8_t>("vec_u8");
   register_vector<std::string>("vec_str");
   value_object<std::pair<double, double>>("pair_double")
         .field("first", &std::pair<double, double>::first)
         .field("second", &std::pair<double, double>::second)
         ;
+  value_object<std::pair<Rect, int>>("pair_rect_screen")
+        .field("screenPosition", &std::pair<Rect, int>::first)
+        .field("screenIndex", &std::pair<Rect, int>::second);
+  register_optional<std::pair<Rect,int>>();
 //   value_object<const float*>("float_pointer");
+  value_object<ScreenConfiguration>("ScreenConfiguration")
+    .field("totalWidthMul", &ScreenConfiguration::totalWidthMul)
+    .field("totalHeightMul", &ScreenConfiguration::totalHeightMul)
+    .field("screens", &ScreenConfiguration::screens);
   class_<Console>("CXXConsole")
     // .function("load", &Console::load)
     .function("clock", &Console::clock)
     .function("clockUntilSampleReady", &Console::clockUntilSampleReady)
     .function("accessFramebufferJS", &Console::accessFramebufferJS)
+    .function("accessFramebufferJSI", &Console::accessFramebufferJSI)
+    .function("getScreenConfig", &Console::getScreenConfig)
     .function("frameIsReady", &Console::frameIsReady)
     .function("audioSampleReady", &Console::audioSampleReady)
     .function("getSample", &Console::getSample)
     .function("isLoaded", &Console::isLoaded)
     .function("getX", &Console::getX)
     .function("getY", &Console::getY)
-    .function("setKey", &Console::setKeyInt)
+    .function("getButtons", &Console::getButtonsWeb)
+    .function("setKeyInt", &Console::setKeyInt)
+    .function("getTouchArea", &Console::getTouchArea)
+    .function("setTouch", &Console::setTouch)
+    .function("releaseTouch", &Console::releaseTouch)
     .function("getGameTitle", &Console::getGameTitle)
     .function("canSave", &Console::canSave)
     .function("getSaveData", &Console::getSaveData)

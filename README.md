@@ -31,7 +31,6 @@ Every system comes with a built in debugger that is more or less feature-rich de
 - 3D engine WIP
 - audio mostly working
 - wifi missing
-- Web frontend does not have support for touch input
 
 ## Features
 - Persistent settings (Volume, keybinds, language, etc.)

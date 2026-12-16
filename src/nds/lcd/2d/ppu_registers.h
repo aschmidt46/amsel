@@ -9,7 +9,9 @@
 #define PACK( __Declaration__ ) __pragma( pack(push, 1) ) __Declaration__ __pragma( pack(pop))
 #endif
 
+#ifdef BUILD_DESKTOP
 #include <imgui.h>
+#endif
 
 
 namespace nds{
@@ -42,7 +44,7 @@ namespace nds{
         Word raw;
 
         void render(){
-            //#ifdef BUILD_DESKTOP
+            #ifdef BUILD_DESKTOP
 
             ImGui::Text("BG Mode:\t%d", state.bgMode);
             ImGui::Text("use 3d:\t%d", state.bg0_use3d);
@@ -67,7 +69,7 @@ namespace nds{
             ImGui::Text("Screen Base:\t%d", state.screenBase);
             ImGui::Text("BG ext pallette:\t%d", state.useBGExtendedPalettes);
             ImGui::Text("Obj ext pallette:\t%d", state.useOBJExtendedPalettes);
-            //#endif
+            #endif
         }
     };
 

@@ -11,8 +11,8 @@ template <typename ConcreteBus>
 inline Word Timer<ConcreteBus>::currentValue()
 {
     if(!(control.raw & (1u << 7)) || usesPreviousTimer()) return value;
-    const size_t clocksPassed = cbus->getClocks() - clocksStart;
-    const size_t valueIncrement = clocksPassed / timerDividers[control.raw & 0b11];
+    const uint64_t clocksPassed = cbus->getClocks() - clocksStart;
+    const uint64_t valueIncrement = clocksPassed / timerDividers[control.raw & 0b11];
     return (value + valueIncrement) & 0xFFFF;
 }
 
@@ -63,8 +63,8 @@ template<typename ConcreteBus>
 void Timer<ConcreteBus>::overflowTimer()
 {
     if(!usesPreviousTimer()){
-        const size_t clocksPassed = cbus->getClocks() - clocksStart;
-        const size_t valueIncrement = clocksPassed / timerDividers[control.raw & 0b11];
+        const uint64_t clocksPassed = cbus->getClocks() - clocksStart;
+        const uint64_t valueIncrement = clocksPassed / timerDividers[control.raw & 0b11];
         if(value + valueIncrement < 0xFFFF) // Timer wurde später erneut gesetzt
             return;
     }

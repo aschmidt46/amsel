@@ -3,8 +3,9 @@
 #include <limits>
 #include <string>
 
+#ifdef BUILD_DESKTOP
 #include "implot.h"
-
+#endif
 
 using namespace nds;
 
@@ -212,11 +213,13 @@ void nds::SoundChannel::setSample(const double next)
 {
     if(debugUnmute) sample = next;
 
-    if(bufferIndex >= ringBuffer.size()){
-        bufferIndex = 0;
+    if(ringBuffer.size() > 0){
+        if(bufferIndex >= ringBuffer.size()){
+            bufferIndex = 0;
+        }
+        ringBuffer[bufferIndex] = sample;
+        bufferIndex++;
     }
-    ringBuffer[bufferIndex] = sample;
-    bufferIndex++;
 }
 
 float nds::SoundChannel::getADPCMSample()
@@ -261,6 +264,7 @@ float nds::SoundChannel::getVolume()
 
 void nds::SoundChannel::displayOscilloscope()
 {
+    #ifdef BUILD_DESKTOP
     std::string channelName = "Channel "+std::to_string(index);
     if (ImPlot::BeginPlot(channelName.c_str(), ImVec2(-1,0), ImPlotFlags_NoLegend | ImPlotFlags_NoInputs)) {
         ImPlot::SetupAxes("sample", "amplitude");
@@ -269,6 +273,7 @@ void nds::SoundChannel::displayOscilloscope()
         ImPlot::PlotLine("Samples", xBuffer.data(), ringBuffer.data(), ringBuffer.size());
         ImPlot::EndPlot();
     }
+    #endif
 }
 
 void nds::SoundChannel::setNumDebugSamples(int num)

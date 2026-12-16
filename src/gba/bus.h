@@ -38,7 +38,7 @@ namespace gba{
         std::array<Timer, 4> timers; // 0,1,2,3
         std::array<DMAChannel, 4> dma; // 0,1,2,3
         std::vector<Byte> bios;
-        size_t clocks = 0;
+        uint64_t clocks = 0;
 
         // Nicht immer vorhanden
         std::unique_ptr<Flash> flash = nullptr;
@@ -83,7 +83,7 @@ namespace gba{
         public:
         void timerOverflowed(int number);
         void drawScanline();
-        void addCPUCycles(size_t cycles);
+        void addCPUCycles(uint64_t cycles);
         std::pair<float, float> getSample();
         Word getIE() override;
         Word getIF() override;
@@ -113,7 +113,7 @@ namespace gba{
         HalfWord readHalfWord(Word addr) override;
         void writeWord(Word addr, Word val) override;
         Word readWord(Word addr) override;
-        size_t getClocks() const;
+        uint64_t getClocks() const;
 
         void press(int i);
         void release(int i);

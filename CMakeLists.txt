@@ -107,6 +107,8 @@ else()
     if(FEATURE_WEB)
 
       add_compile_definitions(BUILD_WEB)
+      add_compile_options("-pthread")
+      add_link_options("-pthread")
 
       include(${CMAKE_SOURCE_DIR}/cmake/features/web.cmake)
 

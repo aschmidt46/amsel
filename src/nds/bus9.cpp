@@ -600,7 +600,7 @@ void nds::Bus9::clock()
 
 }
 
-void nds::Bus9::addCPUCycles(size_t num)
+void nds::Bus9::addCPUCycles(uint64_t num)
 {
     cpu.addCycles(num);
 }
@@ -615,7 +615,7 @@ size_t nds::Bus9::getBiosSize()
     return bios9.size();
 }
 
-size_t nds::Bus9::getClocks()
+uint64_t nds::Bus9::getClocks()
 {
     return clocks;
 }

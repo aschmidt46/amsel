@@ -28,9 +28,6 @@ namespace nds{
 
 
     class SoundChannel{
-        std::vector<double> ringBuffer = std::vector<double>(defaultBufferSize,0);
-        std::vector<double> xBuffer = std::vector<double>(defaultBufferSize,0);
-        size_t bufferIndex = 0;
         
         
         int index = 0;
@@ -74,12 +71,15 @@ namespace nds{
         
         
         public:
+        std::vector<double> ringBuffer = std::vector<double>(0,0);
+        std::vector<double> xBuffer = std::vector<double>(0,0);
+        size_t bufferIndex = 0;
         bool debugUnmute = true;
         // Nicht ausversehen doppelt schedulen
         bool scheduled = false;
         SoundChannel(){};
         SoundChannel(int index, SharedBus* bptr) : index(index), bus(bptr){
-            for(int i = 0; i < defaultBufferSize; i++){
+            for(int i = 0; i < 0; i++){
                 xBuffer[i] = i;
             }
         };

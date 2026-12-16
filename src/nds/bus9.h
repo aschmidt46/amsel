@@ -20,7 +20,7 @@ namespace nds{
         Word IE = 0;
         Word IF = 0;
         public:
-        size_t clocks = 0;
+        uint64_t clocks = 0;
         gba::GeneralPurpose32 IME;
         void setInterruptPending();
         bool watchBreakpoints = false;
@@ -95,12 +95,12 @@ namespace nds{
 
         void clock();
 
-        void addCPUCycles(size_t num);
+        void addCPUCycles(uint64_t num);
 
         void loadBios(const std::vector<Byte> &content);
         size_t getBiosSize();
 
-        size_t getClocks();
+        uint64_t getClocks();
         void timerOverflowed(int index);
 
         void setIF(int bit, bool val);

@@ -20,8 +20,8 @@ void gba::Timer::onWrite(gba::Word addr, gba::Byte val){
 }
 
 gba::Byte gba::Timer::onRead(gba::Word addr){
-    const size_t clocksPassed = bus->getClocks() - clocksStart;
-    const size_t valueIncrement = clocksPassed / timerDividers[control.raw & 0b11];
+    const uint64_t clocksPassed = bus->getClocks() - clocksStart;
+    const uint64_t valueIncrement = clocksPassed / timerDividers[control.raw & 0b11];
     if(addr == 0){
         if(usesPreviousTimer())
             return value & 0xFF;
@@ -51,8 +51,8 @@ void gba::Timer::reschedule()
 void gba::Timer::overflowTimer()
 {
     if(!usesPreviousTimer()){
-        const size_t clocksPassed = bus->getClocks() - clocksStart;
-        const size_t valueIncrement = clocksPassed / timerDividers[control.raw & 0b11];
+        const uint64_t clocksPassed = bus->getClocks() - clocksStart;
+        const uint64_t valueIncrement = clocksPassed / timerDividers[control.raw & 0b11];
         if(value + valueIncrement < 0xFFFF) // Timer wurde später erneut gesetzt
             return;
     }

@@ -4,10 +4,10 @@ extern "C"{
     #include <armdisasm.h>
 }
 #include <vector>
-//#ifdef BUILD_DESKTOP
+#ifdef BUILD_DESKTOP
 #include <imgui.h>
 #include <iostream>
-//#endif
+#endif
 #include <array>
 #include <string>
 #include <numeric>
@@ -218,7 +218,7 @@ std::tuple<std::string, std::string, std::string> SharedBus::getLastTransaction(
 
 void nds::SharedBus::extendedDebugMenu()
 {
-    //#ifdef BUILD_DESKTOP
+    #ifdef BUILD_DESKTOP
 
     if(ImGui::Button("Create Memdump NDS9")){
         std::ofstream out("memdump-nds9.txt");
@@ -376,7 +376,7 @@ void nds::SharedBus::extendedDebugMenu()
     }
 
 
-    //#endif
+    #endif
 }
 
 void nds::SharedBus::memdump9(std::ofstream &out)

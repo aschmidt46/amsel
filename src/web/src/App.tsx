@@ -235,10 +235,11 @@ function App() {
               <li>{lang.getTranslation("ConsoleDescriptionCGB")}</li>
               <li>{lang.getTranslation("ConsoleDescriptionNES")}</li>
               <li>{lang.getTranslation("ConsoleDescriptionGBA")}</li>
+              <li>{lang.getTranslation("ConsoleDescriptionNDS")}</li>
             </ul>
             <p className='py-4'>{lang.getTranslation("SettingsControls")+":"}</p>
             {/* TODO */}
-            <p>Arrow Keys, S(A), A(B), Q(L), W(R), Enter(START), Backspace(SELECT)</p>
+            <p>Arrow Keys, S(A), A(B), X(X), Y(Y), Q(L), W(R), Enter(START), Backspace(SELECT)</p>
             <p className='pt-4 py-4'>
               <a href='https://github.com/aschmidt46/amsel' className='underline' target='_blank'>Repository</a>
             </p>

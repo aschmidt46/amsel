@@ -120,7 +120,9 @@ export enum GameInput {
     GameStart,
     GameSelect,
     GameL,
-    GameR
+    GameR,
+    GameX,
+    GameY
 }
 
 
@@ -142,7 +144,7 @@ export class InputHandler{
         if(this.emuObject){
             const glfwCode = jsToGLFW.get(key)!;
             if(glfwCode > 0){
-                this.emuObject.setKey(0, glfwCode, +action);
+                this.emuObject.setKeyInt(0, glfwCode, +action);
             }
         }
     }
@@ -188,6 +190,14 @@ export class InputHandler{
             }
             case GameInput.GameR:{
                 key = "KeyW";
+                break;
+            }
+            case GameInput.GameX:{
+                key = "KeyX";
+                break;
+            }
+            case GameInput.GameY:{
+                key = "KeyY";
                 break;
             }
         }
