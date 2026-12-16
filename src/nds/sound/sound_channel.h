@@ -1,5 +1,6 @@
 #pragma once
 #include "../bus_types.h"
+#include <vector>
 
 namespace nds{
 
@@ -23,8 +24,15 @@ namespace nds{
 
     class SharedBus;
 
+    constexpr int defaultBufferSize = 200;
+
 
     class SoundChannel{
+        std::vector<double> ringBuffer = std::vector<double>(defaultBufferSize,0);
+        std::vector<double> xBuffer = std::vector<double>(defaultBufferSize,0);
+        size_t bufferIndex = 0;
+        
+        
         int index = 0;
         SOUNDXCNT_T control{.raw = 0};
         Word sourceAddr = 0;
@@ -32,14 +40,14 @@ namespace nds{
         HalfWord loopStart = 0; // in words
         SharedBus* bus = nullptr;
         Word noiseX = 0x7FFF;
-
+        
         // "The number of samples for N words is 4*N PCM8 samples, 2*N PCM16 samples, or 8*(N-1) ADPCM samples (the first word containing the ADPCM header). The Sound Length is not used in PSG mode."
         Word length = 0;
-
+        
         Word currentAddr = 0;
-
+        
         int64_t remainingLength = 0;
-
+        
         bool oddADPCMSample = false;
         bool loopSaved = false;
         bool loopFirstADPCMSample = false;
@@ -58,16 +66,23 @@ namespace nds{
                 default: return 16.0f;
             }
         }
-
+        
         void nextNoise();
         void nextPulse();
         
+        void setSample(const double next);
+        
         
         public:
+        bool debugUnmute = true;
         // Nicht ausversehen doppelt schedulen
         bool scheduled = false;
         SoundChannel(){};
-        SoundChannel(int index, SharedBus* bptr) : index(index), bus(bptr){};
+        SoundChannel(int index, SharedBus* bptr) : index(index), bus(bptr){
+            for(int i = 0; i < defaultBufferSize; i++){
+                xBuffer[i] = i;
+            }
+        };
 
         void onWrite(Word reg, Byte val);
         Byte onRead(Word reg);
@@ -80,5 +95,8 @@ namespace nds{
         inline float getSampleR() const{
             return sample * (float(control.state.panning) / 128.0f);
         }
+
+        void displayOscilloscope();
+        void setNumDebugSamples(int num);
     };
 }

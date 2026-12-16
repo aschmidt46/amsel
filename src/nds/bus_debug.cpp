@@ -233,6 +233,9 @@ void nds::SharedBus::extendedDebugMenu()
     if(ImGui::Button("System State")){
         showMemoryState = !showMemoryState;
     }
+    if(ImGui::Button("Show Sound Channels")){
+        showSoundChannels = !showSoundChannels;
+    }
     if(ImGui::Button("Start Log")){
         bus9->cpu.startLogging = true;
         bus7->cpu.startLogging = true;
@@ -366,6 +369,10 @@ void nds::SharedBus::extendedDebugMenu()
 
 
         ImGui::End();
+    }
+
+    if(showSoundChannels){
+        bus7->sound.displaySoundChannels();
     }
 
 

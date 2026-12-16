@@ -23,6 +23,7 @@ namespace nds{
     class SoundController{
         SOUNDCNT_T control{.raw = 0};
         HalfWord bias = 0x200;
+        int debugSamples = defaultBufferSize;
 
         std::array<SoundChannel, 16> channels{};
 
@@ -40,5 +41,7 @@ namespace nds{
         };
 
         std::pair<double, double> getSample();
+
+        void displaySoundChannels();
     };
 }

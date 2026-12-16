@@ -18,6 +18,7 @@
 #include "imgui.h"
 #include "imgui_impl_glfw.h"
 #include "imgui_impl_opengl3.h"
+#include "implot.h"
 
 #include "icon.h"
 #include "styles.h"
@@ -63,6 +64,7 @@ GLFWwindow* initWindow(){
 
   IMGUI_CHECKVERSION();
   ImGui::CreateContext();
+  ImPlot::CreateContext();
   ImGuiIO& io = ImGui::GetIO();
   io.ConfigFlags |= ImGuiConfigFlags_ViewportsEnable;       // Multi Viewport für Debugger (braucht docking branch)
   io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
@@ -177,6 +179,7 @@ void cleanUp(GLFWwindow* window){
   delete console;
   ImGui_ImplOpenGL3_Shutdown();
   ImGui_ImplGlfw_Shutdown();
+  ImPlot::DestroyContext();
   ImGui::DestroyContext();
   glfwDestroyWindow(window);
   delete screen;

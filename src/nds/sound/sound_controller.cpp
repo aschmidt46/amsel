@@ -1,5 +1,9 @@
 #include "sound_controller.h"
 
+#include <string>
+#include "imgui.h"
+#include "implot.h"
+
 using namespace nds;
 
 void nds::SoundController::onWrite(Word addr, Byte val)
@@ -59,4 +63,21 @@ std::pair<double, double> nds::SoundController::getSample()
     sl /= 16.0;
     sr /= 16.0;
     return {sl,sr};
+}
+
+void nds::SoundController::displaySoundChannels()
+{
+    ImGui::Begin("Sound Channels");
+    if(ImGui::SliderInt("Number of Samples", &debugSamples, 10, 400)){
+        for(int i = 0; i < 16; i++){
+            channels[i].setNumDebugSamples(debugSamples);
+        }
+    }
+    for(int i = 0; i < 16; i++){
+        std::string channelCheckbox = "##ChannelChb"+std::to_string(i);
+        ImGui::Checkbox(channelCheckbox.c_str(), &channels[i].debugUnmute);
+        ImGui::SameLine();
+        channels[i].displayOscilloscope();
+    }
+    ImGui::End();
 }

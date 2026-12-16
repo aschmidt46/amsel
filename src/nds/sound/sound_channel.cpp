@@ -1,6 +1,10 @@
 #include "sound_channel.h"
 #include "../bus.h"
 #include <limits>
+#include <string>
+
+#include "implot.h"
+
 
 using namespace nds;
 
@@ -123,20 +127,20 @@ void nds::SoundChannel::clock()
     scheduled = false;
     switch(control.state.format){
         case 0:
-            sample = std::bit_cast<int8_t>(bus->bus7->readByte(currentAddr)) / 128.0f;
+            setSample(std::bit_cast<int8_t>(bus->bus7->readByte(currentAddr)) / 128.0f);
             currentAddr += 1;
             break;
         case 1:
-            sample = std::bit_cast<int16_t>(bus->bus7->readHalfWord(currentAddr)) / float(0x8000);
+            setSample(std::bit_cast<int16_t>(bus->bus7->readHalfWord(currentAddr)) / float(0x8000));
             currentAddr += 2;
             break;
         case 2:
             if(loopFirstADPCMSample){
-                sample = lastADPCM / float(0x8000);
+                setSample(lastADPCM / float(0x8000));
                 loopFirstADPCMSample = false;
             }
             else{
-                sample = getADPCMSample();
+                setSample(getADPCMSample());
                 if(oddADPCMSample) currentAddr++;
             }
             break;
@@ -197,11 +201,22 @@ void nds::SoundChannel::nextNoise()
         noiseX = noiseX ^ 0x6000;
         // noiseX = (noiseX & ~128u) | (HalfWord(noiseX) << 7);
     }
-    sample = carry ? 0.0f : 1.0f;
+    setSample(carry ? 0.0f : 1.0f);
 }
 
 void nds::SoundChannel::nextPulse()
 {
+}
+
+void nds::SoundChannel::setSample(const double next)
+{
+    if(debugUnmute) sample = next;
+
+    if(bufferIndex >= ringBuffer.size()){
+        bufferIndex = 0;
+    }
+    ringBuffer[bufferIndex] = sample;
+    bufferIndex++;
 }
 
 float nds::SoundChannel::getADPCMSample()
@@ -242,4 +257,25 @@ float nds::SoundChannel::getVolume()
 {
     // Auf floats nicht optimal
     return ((control.state.volMul / 128.0f) / getVolumeDiv()) * control.state.startStatus;
+}
+
+void nds::SoundChannel::displayOscilloscope()
+{
+    std::string channelName = "Channel "+std::to_string(index);
+    if (ImPlot::BeginPlot(channelName.c_str(), ImVec2(-1,0), ImPlotFlags_NoLegend | ImPlotFlags_NoInputs)) {
+        ImPlot::SetupAxes("sample", "amplitude");
+        ImPlot::SetupAxisLimits(ImAxis_Y1, -1.0, +1.0, ImPlotCond_Always);
+        ImPlot::SetupAxisLimits(ImAxis_X1, 0, xBuffer.size()-1, ImPlotCond_Always);
+        ImPlot::PlotLine("Samples", xBuffer.data(), ringBuffer.data(), ringBuffer.size());
+        ImPlot::EndPlot();
+    }
+}
+
+void nds::SoundChannel::setNumDebugSamples(int num)
+{
+    ringBuffer.resize(num);
+    xBuffer.resize(num);
+    for(int i = 0; i < num; i++){
+        xBuffer[i] = i;
+    }
 }

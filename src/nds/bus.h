@@ -96,6 +96,7 @@ namespace nds{
 
         bool showPPURegisters = false;
         bool showMemoryState = false;
+        bool showSoundChannels = false;
 
 
         void setDebug(bool to);
