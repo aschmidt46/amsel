@@ -6,6 +6,7 @@ Cross-Plattform Emulator-Produktlinie in C++ (NES, DMG, CGB, GBA, NDS)
 
 <img src="resources/crystal.png" width="48%">   <img src="resources/zelda.png" width="48%">
 <img src="resources/super-circuit.png" width="48%">   <img src="resources/emerald.png" width="48%">
+<img src="resources/black.png" width="48%">   <img src="resources/mkds.png" width="48%">
 
 ## Systeme und Kompatibilität
 Jedes System enthält einen Debugger, der mehr oder weniger Funktionalität enthält je nach meinen Anforderungen.
@@ -28,7 +29,7 @@ Jedes System enthält einen Debugger, der mehr oder weniger Funktionalität enth
 ### Nintendo DS
 - Die meiste Peripherie ist implementiert
 - Firmware lässt sich booten
-- 3D GPU WIP
+- 3D GPU funktioniert größtenteils
 - Audio funktioniert größtenteils
 - Wifi fehlt
 
@@ -44,7 +45,7 @@ Jedes System enthält einen Debugger, der mehr oder weniger Funktionalität enth
 - React-Weboberfläche, ermöglicht Nutzung auf Smartphones
 
 ## Aufbau
-Das Projekt ist zum Großteil in C++ geschrieben. Die einzelnen Konsolen sind größtenteils von der Benutzeroberfläche entkoppelt, dadurch lässt sich das Programm einfach um neue Systeme erweitern. Die Steuerung ist auch entkoppelt, allerdings stellt die Bibliothek aktuell nur eine begrenzte Auswahl an Tasten zur Verfügung. Es existiert aktuell keinerlei Unterstützung für analoge Eingabe (bzw. Analoge Eingabe wird immer in an / aus Signale konvertiert). Es werden Touch screen Konsolen unterstützt, wofür das betroffene Bildschirmareal frei gesetzt werden kann.
+Das Projekt ist zum Großteil in C++ geschrieben. Die einzelnen Konsolen sind größtenteils von der Benutzeroberfläche entkoppelt, dadurch lässt sich das Programm einfach um neue Systeme erweitern. Die Steuerung ist auch entkoppelt, allerdings stellt die Bibliothek aktuell nur eine begrenzte Auswahl an Tasten zur Verfügung. Es existiert aktuell keinerlei Unterstützung für analoge Eingabe (bzw. Analoge Eingabe wird immer in an / aus Signale konvertiert). Es werden Touch screen Konsolen unterstützt, wofür das betroffene Bildschirmareal frei gesetzt werden kann. Mit dem NDS kommt zur API die Unterstützung von mehreren Bildschirmen pro Konsole, welche sich jedoch eine Auflösung teilen. Zusätzlich ist das Einstellen von Bildschirm-Layouts möglich, um besagte Bildschirme frei zu platzieren. (Rotation wird aktuell noch nicht unterstützt)
 Die Benutzeroberfläche ist aktuell in Dear ImGui implementiert, das ganze Desktop-Frontend läuft in einem OpenGL-Kontext.
 
 Den Gameboy-Emulator hatte ich zuerst in einem eigenständigen Projekt in Rust implementiert, um die Sprache zu lernen. Anschließend habe ich in dem Projekt ein Foreign Function Interface zu C++ mit Rust CXX gebaut, um es in das NES-Projekt zu integrieren. Mit Corrosion lässt sich ein Rust-Paket mit CXX sehr leicht in ein vorhandenes CMake-Skript eingliedern.
@@ -76,6 +77,8 @@ make
 ## Bauen der Web-App
 
 Erfordert Emscripten und npm.
+Falls der cgbcore reinkompiliert wird, muss die rust nightly toolchain installiert sein, sowie rust-src, da die rust-std neu gebaut werden muss, um -pthread von emscripten zu unterstützen.
+Für den Build-Ablauf siehe build.yaml.
 
 ```
 emcmake cmake .. -DFEATURE_WEB=ON -DFEATURE_DESKTOP=OFF
@@ -142,6 +145,7 @@ System Referenzen / Test-Roms die mir bei der Entwicklung sehr geholfen haben.
 [Living on the Edge](https://hydr8gon.github.io/noods/2021/01/15/living-on-edge.html)  
 [Nintendo DS Geometry and Rendering Engine notes](https://raddad772.github.io/2025/03/14/nds_ge_re_basics.html)  
 [MelonDS Blog + Forums](https://melonds.kuribo64.net)  
+[MelonDS Quelltext](https://github.com/melonDS-emu/melonDS)  
 [Shonumi Blog](https://shonumi.github.io/blog/nds_rolling.html)  
 [libnds examples](https://github.com/devkitPro/nds-examples) (+ calico Quelltext)  
 [blocksds examples](https://codeberg.org/blocksds/sdk)  
