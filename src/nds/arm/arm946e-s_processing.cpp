@@ -1,0 +1,358 @@
+#include "arm946e-s.h"
+#include <optional>
+#include <iostream>
+#include "../bus_types.h"
+#include "arm946e-s_types.h"
+extern "C" {
+#include <armdisasm.h>
+}
+#include "gba/ibus.h"
+
+using namespace nds;
+
+Byte CPU::readByte(Word addr)
+{
+    Byte res = this->bus->readByte(addr);
+    lastTransactionWasRead = true;
+    lastTransactionData = res;
+    lastTransactionAddress = addr;
+    return res;
+}
+
+HalfWord CPU::readHalfWord(Word addr)
+{
+    addr &= ~1u;
+    HalfWord res = this->bus->readHalfWord(addr);
+    lastTransactionWasRead = true;
+    lastTransactionData = res;
+    lastTransactionAddress = addr;
+    return res;
+}
+
+HalfWord CPU::readHalfWordUnaligned(Word addr)
+{
+    HalfWord res = this->bus->readHalfWord(addr);
+    lastTransactionWasRead = true;
+    lastTransactionData = res;
+    lastTransactionAddress = addr;
+    return res;
+}
+
+Word CPU::readWord(Word addr)
+{
+    addr &= ~(0b11);
+    Word res = this->bus->readWord(addr);
+    lastTransactionWasRead = true;
+    lastTransactionData = res;
+    lastTransactionAddress = addr;
+    return res;
+}
+
+Word CPU::readWordUnaligned(Word addr)
+{
+    Word res = this->bus->readWord(addr);
+    lastTransactionWasRead = true;
+    lastTransactionData = res;
+    lastTransactionAddress = addr;
+    return res;
+}
+
+void CPU::writeByte(Word addr, Byte val)
+{
+    this->bus->writeByte(addr, val);
+    lastTransactionWasRead = false;
+    lastTransactionData = val;
+    lastTransactionAddress = addr;
+}
+
+void CPU::writeHalfWord(Word addr, HalfWord val)
+{
+    addr &= ~1u;
+    this->bus->writeHalfWord(addr, val);
+    lastTransactionWasRead = false;
+    lastTransactionData = val;
+    lastTransactionAddress = addr;
+}
+
+void CPU::writeHalfWordUnaligned(Word addr, HalfWord val)
+{
+    this->bus->writeHalfWord(addr, val);
+    lastTransactionWasRead = false;
+    lastTransactionData = val;
+    lastTransactionAddress = addr;
+}
+
+void CPU::writeWord(Word addr, Word val)
+{
+    addr &= ~(0b11);
+    this->bus->writeWord(addr, val);
+    lastTransactionWasRead = false;
+    lastTransactionData = val;
+    lastTransactionAddress = addr;
+}
+
+void CPU::writeWordUnaligned(Word addr, Word val)
+{
+    this->bus->writeWord(addr, val);
+    lastTransactionWasRead = false;
+    lastTransactionData = val;
+    lastTransactionAddress = addr;
+}
+
+
+void CPU::advanceCPU(const bool interruptPending, const bool IME)
+{
+    // Die Pipeline MUSS gefüllt sein, bevor IRQ beginnt
+    if((pipeline[0] < 0) || (pipeline[1] < 0)){
+        if(state() == ARM)
+            advancePipeline<true, false>();
+        else
+            advancePipeline<false, false>();
+        return;
+    }
+    if(pollInterrupts(interruptPending, IME)){
+        executeHardwareInterrupt();
+        flushPipeline();
+    }
+    else{
+        if(haltMode) return;
+        wasInterrupt = false;
+        bool jump = executeInstruction();
+        if(jump){
+            if(state() == ARM){
+                _R15_PC &= ~3u;
+            }
+            else{
+                _R15_PC &= ~1u;
+            }
+            flushPipeline();
+        }
+        else{
+            if(state() == ARM)
+                advancePipeline<true, false>();
+            else
+                advancePipeline<false, false>();
+        }
+    }
+}
+
+// Fürs Testen
+void CPU::advanceCPUToNextValidState()
+{
+    do {
+        // 3 Stage Pipeline
+        // Beginne mit aktuellem Zustand
+        bool jump = executeInstruction();
+        if(jump){
+            flushPipeline();
+        }
+        else{
+            if(state() == ARM)
+                advancePipeline<true, true>();
+            else
+                advancePipeline<false, true>();
+        }
+    } while(!pipelineIsSaturated());
+}
+
+void nds::CPU::runFor(bool interruptPending, bool IME, size_t cycles)
+{
+    size_t budget = std::min(cycles, remainingCycles);
+    remainingCycles -= budget;
+    cycles -= budget;
+    if(!haltMode || interruptPending){
+        while(cycles > 0){
+            interruptPending = bus->interruptPending;
+            IME = bus->hasIME();
+            advanceCPU(interruptPending, IME);
+            budget = std::min(cycles, remainingCycles);
+            remainingCycles -= budget;
+            cycles -= budget;
+            if(budget == 0) cycles--;
+        }
+    }
+}
+
+void CPU::clock(const bool interruptPending, const bool IME)
+{
+    if(this->remainingCycles <= 0){
+        //Debugging
+        if(debug){
+            if(pipeline[0] >= 0){
+                circular[circularIndex] = {_R15_PC - (state() == ARM ? 8 : 4), state()};
+                incrementCircular();
+            }
+        }
+        
+        
+        this->advanceCPU(interruptPending, IME);
+        advanced = true;
+    }
+    else {
+        remainingCycles--;
+        advanced = false;
+    }
+}
+
+bool CPU::pollInterrupts(const bool interruptPending, const bool IME)
+{
+
+    if(haltMode && interruptPending){
+        haltMode = false;
+        return true;
+    }
+    if(!_CPSR.state.I && IME){
+        return interruptPending;
+    }
+    return false;
+}
+
+bool CPU::pipelineIsSaturated()
+{
+    return pipeline[0] >= 0 && pipeline[1] >= 0;
+}
+
+void CPU::flushPipeline()
+{
+    this->pipeline[1] = -1;
+    this->pipeline[0] = -1;
+}
+
+void CPU::addCycles(size_t cycles)
+{
+    remainingCycles += cycles;
+}
+
+void nds::CPU::initHLEBoot()
+{
+    _R13_SP = 0x3002F7C;
+    _R13_irq = 0x3003F80;
+    _R13_SVC = 0x3003FC0;
+}
+
+void nds::CPU::enterHaltMode()
+{
+    haltMode = true;
+}
+
+template<bool isARM, bool testMode>
+void CPU::advancePipeline()
+{
+    if(pipeline[1] >= 0){
+        pipeline[0] = pipeline[1];
+    }
+    else pipeline[0] = -1;
+
+    pipeline[1] = isARM ? this->readWord(_R15_PC) : this->readHalfWord(_R15_PC);
+    _R15_PC += isARM ? 4 : 2;
+}
+
+bool CPU::advancedThisClock() {
+    return advanced;
+}
+
+bool CPU::pipelineHasValue(){
+    return pipeline[0] >= 0;
+}
+
+std::pair<std::string, std::vector<int>> CPU::getNextNInstructions(int n)
+{
+    int offset = (state() == ARM ? 4 : 2);
+    Word pc = _R15_PC - 2 * offset;
+    std::string res = "";
+    std::vector<int> length;
+    ARMSTATE s;
+    s.address = pc;
+    disasm_init(&s, DISASM_ADDRESS);
+
+    // Dummy Read, sonst ist Adresse falsch, unbekannt warum
+    disasm_arm(&s, 0);
+    
+    for(int i = 0; i < n; i++){
+        Word mask = state() == ARM ? 0b11 : 0b1;
+        Word opcode = this->bus->readWord(pc & ~mask);
+        s.address = pc - 4;
+        if(state() == ARM){
+            s.arm_mode = 1;
+            disasm_arm(&s, opcode);
+        }
+        else{
+            s.arm_mode = 0;
+            disasm_thumb(&s, HalfWord(opcode), HalfWord(opcode >> 16));
+        }
+        res+="$"+std::string(s.text)+"\n";
+        length.push_back(offset);
+        pc += offset;
+    }
+    disasm_cleanup(&s);
+    return {res, length};
+}
+
+std::pair<std::string, std::vector<int>> CPU::getPrev10Instructions()
+{
+    int offset = (state() == ARM ? 4 : 2);
+    Word mask = state() == ARM ? 0b11 : 0b1;
+    std::vector<std::pair<Word, Word>> pcList;
+    int it = circularIndex;
+    for(int i = 0; i < circSize; i++){
+
+        auto instruction = circular[it];
+
+        if(instruction.first >= 0)
+            pcList.push_back(instruction);
+
+
+        if(it>=circSize-1){
+            it = 0;
+        }
+        else{
+            it++;
+        }
+    }
+
+    std::string res = "";
+    std::vector<int> length;
+    ARMSTATE s;
+    disasm_init(&s, DISASM_ADDRESS);
+    if(pcList.size() > 0){
+        s.address = pcList[0].first;
+        disasm_arm(&s, 0);
+    }
+    for(const auto &pc : pcList){
+        std::string str = "";
+        s.address = pc.first - offset;
+        Word opcode = this->bus->readWord(pc.first & ~mask);
+        if(pc.second == ARM){
+            s.arm_mode = 1;
+            disasm_arm(&s, opcode);
+        }
+        else{
+            s.arm_mode = 0;
+            disasm_thumb(&s, HalfWord(opcode), HalfWord(opcode >> 16));
+        }
+        res+="$"+std::string(s.text)+"\n";
+        length.push_back(pc.second == ARM ? 4 : 2);
+    }
+
+    disasm_cleanup(&s);
+    return {res, length};
+}
+
+void CPU::incrementCircular() {
+    circularIndex += 1;
+    circularIndex %= circSize;
+}
+
+std::string CPU::getCurrentOpcode() {
+    ARMSTATE s;
+    disasm_init(&s, 0);
+    if(state()==ARM){
+        disasm_arm(&s, static_cast<Word>(pipeline[0]));
+    }
+    else{
+        auto code = static_cast<Word>(pipeline[0]);
+        disasm_thumb(&s, HalfWord(code), HalfWord(code >> 16));
+    }
+    std::string text = s.text;
+    return text.substr(0, text.find(' '));
+}

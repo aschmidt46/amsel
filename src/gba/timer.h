@@ -11,10 +11,10 @@ namespace gba{
     static const unsigned int timerDividers[4] = {1, 64, 256, 1024};
     class Timer{
         private:
-        size_t numStart = 0;
+        uint64_t numStart = 0;
         Word value;
         int number;
-        size_t clocksStart = 0;
+        uint64_t clocksStart = 0;
 
         Bus* bus;
 

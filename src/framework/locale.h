@@ -149,9 +149,23 @@ enum LocalizedString : size_t{
     LinkCableConnecting = 125,
     GBAMissingBios = 126,
     RTCString = 127,
+    NDSBios7 = 128,
+    NDSBios9 = 129,
+    NDSFirmware = 130,
+    NDSMissingBios = 131,
+    NDSHLEBoot = 132,
+    NDSWritableFirmware = 133,
+    NDSScreenLayout = 134,
+    NDSTopBottom = 135,
+    NDSLeftRight = 136,
+    NDSEmphTop = 137,
+    NDSEmphBottom = 138,
+    BindingXButton = 139,
+    BindingYButton = 140,
+    ConsoleDescriptionNDS = 141,
 };
 
-constexpr size_t NUM_STRINGS = 128;
+constexpr size_t NUM_STRINGS = 142;
 
 class Locale{
     private:

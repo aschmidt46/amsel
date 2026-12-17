@@ -19,13 +19,13 @@ src/framework/locale.cpp
 src/console/dummy_implementation.h
 src/framework/global_web.cpp
 )
-target_compile_options(AMSEL PUBLIC -Wall)
+target_compile_options(AMSEL PUBLIC -Wall -DNDEBUG -flto)
 
 # target_compile_options(AMSEL PUBLIC -Wall -Wextra -Wpedantic -fsanitize=undefined -fno-omit-frame-pointer -fno-sanitize-merge)
 
 # target_link_options(AMSEL PUBLIC -fsanitize=undefined -fno-omit-frame-pointer -fno-sanitize-merge)
 
-set_target_properties(AMSEL PROPERTIES LINK_FLAGS "--bind --emit-tsd AMSEL.d.ts -s TOTAL_STACK=512mb -s EXPORT_ES6=1 -s ALLOW_MEMORY_GROWTH=1 -s NO_EXIT_RUNTIME=1 -s SINGLE_FILE=1 -s ERROR_ON_UNDEFINED_SYMBOLS=0 -O3 -s WASM=1 -Wall -s MODULARIZE=1")
+set_target_properties(AMSEL PROPERTIES LINK_FLAGS "--bind --emit-tsd AMSEL.d.ts -flto -s PTHREAD_POOL_SIZE=4 -s TOTAL_STACK=16mb -s INITIAL_MEMORY=256mb -s EXPORT_ES6=1 -s ALLOW_MEMORY_GROWTH=1 -s NO_EXIT_RUNTIME=1 -s SINGLE_FILE=1 -s ERROR_ON_UNDEFINED_SYMBOLS=0 -O3 -s WASM=1 -Wall -s MODULARIZE=1")
 
 
 set(WEB_BASE "${PROJECT_SOURCE_DIR}/src/web")

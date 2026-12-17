@@ -34,7 +34,7 @@ ARM Binary Opcode Format (Arm11 / Arm9 Instruktionen entfernt) GBATEK
   |_Cond__|1_1_0|P|U|N|W|L|__Rn___|__CRd__|__CP#__|____Offset_____| CoDataTrans
   |_Cond__|1_1_1_0|_CPopc_|__CRn__|__CRd__|__CP#__|_CP__|0|__CRm__| CoDataOp
   |_Cond__|1_1_1_0|CPopc|L|__CRn__|__Rd___|__CP#__|_CP__|1|__CRm__| CoRegTrans
-  
+
   |_Cond__|0_0_0_1_0|B|0_0|__Rn___|__Rd___|0_0_0_0|1_0_0_1|__Rm___| TransSwp12 (Single Data Swap)
   |_Cond__|1_0_1|L|___________________Offset______________________| B,BL,BLX (Branch)
   |_Cond__|1_1_1_1|_____________Ignored_by_Processor______________| SWI
@@ -186,12 +186,12 @@ static inline bool isPSRTransfer(Word code)
         if(opcode){ // MSR
 
             if(!I){
-                if((code & (255u << 4)) > 0) return false;
+                if((code & (15u << 4)) > 0) return false;
             }
         }
         else{ // MRS
-            if((code & (0b1111 << 16)) >> 16 != 0b1111) return false; //mus 0b1111 sein
-            if((code & 0b11111111111) > 0) return false; // muss 0 sein
+            // if((code & (0b1111 << 16)) >> 16 != 0b1111) return false; //mus 0b1111 sein
+            if((code & 0xF0) > 0) return false; // muss 0 sein
         }
         return true;
     }
@@ -392,6 +392,10 @@ std::string gba::CPU::printInstructionType(InstructionType t){
 
 bool gba::CPU::executeInstruction()
 {
+    if(registerMap[mode()][R1] == nullptr){
+        bus->setHalt();
+        return false;
+    }
     // auto catastrophicExit = [&](int num){
     //     std::cout << "KATASTROPHE: Fall " << num << " ist eingetreten!\n";
     //     // throw "ERROR";
@@ -400,9 +404,22 @@ bool gba::CPU::executeInstruction()
     //     std::cout << std::bitset<32>(pipelineDecoded.value().code) << "\n";
     //     bus->setHalt();
     // };
-    if(this->pipeline[0].type != PipelineEmpty){
-        InstructionInfo info = this->pipeline[0];
-        Condition cond = (Condition)((info.code & 0xF0000000) >> 28);
+    if(this->pipeline[0] >= 0){
+        const Word code = this->pipeline[0];
+        Condition cond = (Condition)((code & 0xF0000000) >> 28);
+        // if(_R15_PC - 8 == 0x018) bus->setHalt();
+        // if(info.code == 0){
+        //     std::cout << "ANDEQ erreicht!\n";
+        //     bus->setHalt();
+        //     return false;
+        // }
+        if(startLogging){
+            outs << "(x0: " << getHex0x(_R0, 8) << ") " << "(x1: " << getHex0x(_R1, 8) << ") " << "(x2: " << getHex0x(_R2, 8) << ") " << "(x3: " << getHex0x(_R3, 8) << ") " << "(x4: " << getHex0x(_R4, 8) << ") " << "(x5: " << getHex0x(_R5, 8) << ") "
+            << "(x6: " << getHex0x(_R6, 8) << ") " << "(x7: " << getHex0x(_R7, 8) << ") " << "(x7: " << getHex0x(_R8, 8) << ") " << "(x9: " << getHex0x(_R9, 8) << ") " << "(x10: " << getHex0x(_R10, 8) << ") "
+            << "(x11: " << getHex0x(_R11, 8) << ") " << "(x12: " << getHex0x(_R12, 8) << ") " << "(x13: " << getHex0x(*registerMap[mode()][R13], 8) << ") " << "(x14: " << getHex0x(*registerMap[mode()][R14], 8) << ") "
+            << (state() == ARM ? "(arm)" : "(thumb)") << getHex0x((_R15_PC - 8) & ~0b11u, 8) << ":\t" << getDisassembly(code, _R15_PC - 8) << "\n";
+            outs.flush();
+        }
 
         // auto iInfo = info;
 
@@ -458,95 +475,14 @@ bool gba::CPU::executeInstruction()
             // std::cout << s.text << "\n";
             // disasm_cleanup(&s);
             if(this->checkCondition(cond)){
-                switch(info.type){
-                    case TypeBranchAndExchange:
-                        return this->executeBranchExchange(info.code);
-                    case TypeSingleDataSwap:
-                        return this->executeSingleDataSwap(info.code);
-                    case TypeBranchLink:
-                        return this->executeBranchLink(info.code);
-                    case TypeUndefined:
-                        return this->executeUndefined(info.code);
-                        return false;
-                    case TypeBlockDataTransfer:
-                        return this->executeBlockDataTransfer(info.code);
-                    case TypeSofwareInterrupt:
-                        return this->executeSoftwareInterrupt(info.code);
-                    case TypeCoProcDataOperation:
-                        return this->executeCoProcDataOperation(info.code);
-                    case TypeCoProcDataTransfer:
-                        return this->executeCoProcDataTransfer(info.code);
-                    case TypeCoProcRegTransfer:
-                        return this->executeCoProcRegTransfer(info.code);
-                    case TypeSingleDataTransfer:
-                        return this->executeSingleDataTransfer(info.code);
-                    case TypeDataTransferSignHDW:
-                        return this->executeDataTransferSignHDW(info.code);
-                    case TypeMultiply:
-                        return this->executeMultiply(info.code);
-                    case TypeMultiplyL:
-                        return this->executeMultiplyLong(info.code);
-                    case TypeDataProc:
-                        return this->executeDataProc(info.code);
-                    case TypePSRTransfer:
-                        return this->executePSRTransfer(info.code);
-                    default:
-                        std::cout << "Unimplementierte Instruktion (ARM) ausgeführt : " << getHex0x(info.code, 8) << std::endl;
-                        std::cout << getDisassembly(info.code) << "\n";
-                        bus->setHalt();
-                        // throw "error";
-                        return false;
-                }
+                const Word index = ((code & 0xF0) >> 4) | ((code >> 16) & 0xFF0);
+                return (this->*armTable[index])(code);
             }
             else return false;
         }
         else{ // THUMB
-            switch(info.type){
-                case ThumbMoveShiftedRegister:
-                    return this->executeThumbMoveShiftedRegister(info.code);
-                case ThumbAddSubtract:
-                    return this->executeThumbAddSubtract(info.code);
-                case ThumbMoveCompareAddSubtractImmediate:
-                    return this->executeThumbMoveCompareAddSubtractImmediate(info.code);
-                case ThumbALUOperations:
-                    return this->executeThumbALUOperations(info.code);
-                case ThumbHiRegisterOperationsBX:
-                    return this->executeThumbHiRegisterOperationsBX(info.code);
-                case ThumbPCRelativeLoad:
-                    return this->executeThumbPCRelativeLoad(info.code);
-                case ThumbLoadStoreWithRegisterOff:
-                    return this->executeThumbLoadStoreWithRegisterOff(info.code);
-                case ThumbLoadStoreSignExtendedBHW:
-                    return this->executeThumbLoadStoreSignExtendedBHW(info.code);
-                case ThumbLoadStoreWithImmOffset:
-                    return this->executeThumbLoadStoreWithImmOffset(info.code);
-                case ThumbLoadStoreHalfWord:
-                    return this->executeThumbLoadStoreHalfWord(info.code);
-                case ThumbSPRelativeLoadStore:
-                    return this->executeThumbSPRelativeLoadStore(info.code);
-                case ThumbLoadAddress:
-                    return this->executeThumbLoadAddress(info.code);
-                case ThumbAddOffsetToSP:
-                    return this->executeThumbAddOffsetToSP(info.code);
-                case ThumbPushPopRegisters:
-                    return this->executeThumbPushPopRegisters(info.code);
-                case ThumbMultipleLoadStore:
-                    return this->executeThumbMultipleLoadStore(info.code);
-                case ThumbConditionalBranch:
-                    return this->executeThumbConditionalBranch(info.code);
-                case ThumbSoftwareInterrupt:
-                    return this->executeThumbSoftwareInterrupt(info.code);
-                case ThumbUnconditionalBranch:
-                    return this->executeThumbUnconditionalBranch(info.code);
-                case ThumbLongBranchWithLink:
-                    return this->executeThumbLongBranchWithLink(info.code);
-                default:
-                    std::cout << "Unimplementierte Instruktion (THUMB) ausgeführt : " << getHex0x(info.code, 8) << std::endl;
-                    std::cout << getDisassembly(info.code) << "\n";
-                    // throw "error";
-                    bus->setHalt();
-                    return false;
-            }
+            const Word index = code >> 8;
+            return (this->*thumbTable[index])(code);
         }
     }
     return false;
@@ -567,116 +503,116 @@ InstructionInfo gba::CPU::decodeInstructionARM(Word code)
 
     // Leicht zu dekodierende Instruktionen zuerst
     if(isBranchAndExchange(code))
-        return InstructionInfo{.type = TypeBranchAndExchange, .code = code};
+        return InstructionInfo{.type = TypeBranchAndExchange, .code = code, .handler = &CPU::executeBranchExchange};
 
     if(isSingleDataSwap(code))
-        return InstructionInfo{.type = TypeSingleDataSwap, .code = code};
+        return InstructionInfo{.type = TypeSingleDataSwap, .code = code, .handler = &CPU::executeSingleDataSwap};
 
     if(isSoftwareInterrupt(code))
-        return InstructionInfo{.type = TypeSofwareInterrupt, .code = code};
+        return InstructionInfo{.type = TypeSofwareInterrupt, .code = code, .handler = &CPU::executeSoftwareInterrupt};
 
     if(isBranchLink(code))
-        return InstructionInfo{.type = TypeBranchLink, .code = code};
-    
+        return InstructionInfo{.type = TypeBranchLink, .code = code, .handler = &CPU::executeBranchLink};
+
     if(isBlockDataTransfer(code))
-        return InstructionInfo{.type = TypeBlockDataTransfer, .code = code};
+        return InstructionInfo{.type = TypeBlockDataTransfer, .code = code, .handler = &CPU::executeBlockDataTransfer};
 
 
     // Brauche ich nicht?
     if(isCoProcDataTransfer(code))
-        return InstructionInfo{.type = TypeCoProcDataTransfer, .code = code};
+        return InstructionInfo{.type = TypeCoProcDataTransfer, .code = code, .handler = &CPU::executeCoProcDataTransfer};
     if(isCoProcDataOperation(code))
-        return InstructionInfo{.type = TypeCoProcDataOperation, .code = code};
+        return InstructionInfo{.type = TypeCoProcDataOperation, .code = code, .handler = &CPU::executeCoProcDataOperation};
     if(isCoProcRegTransfer(code))
-        return InstructionInfo{.type = TypeCoProcRegTransfer, .code = code};
+        return InstructionInfo{.type = TypeCoProcRegTransfer, .code = code, .handler = &CPU::executeCoProcRegTransfer};
     //...
 
     if(isSingleDataTransfer(code))
-        return InstructionInfo{.type = TypeSingleDataTransfer, .code = code};
-    
-    if(isUndefined(code))
-        return InstructionInfo{.type = TypeUndefined, .code = code};
-    
-    if(isMultiplyAccumulate(code))
-        return InstructionInfo{.type = TypeMultiply, .code = code};
-    if(isMultiplyAccumulateL(code))
-        return InstructionInfo{.type = TypeMultiplyL, .code = code};
-    
-    if(isDataTransferSignHDW(code))
-        return InstructionInfo{.type = TypeDataTransferSignHDW, .code = code};
-    
+        return InstructionInfo{.type = TypeSingleDataTransfer, .code = code, .handler = &CPU::executeSingleDataTransfer};
 
-    
+    if(isUndefined(code))
+        return InstructionInfo{.type = TypeUndefined, .code = code, .handler = &CPU::executeUndefined};
+
+    if(isMultiplyAccumulate(code))
+        return InstructionInfo{.type = TypeMultiply, .code = code, .handler = &CPU::executeMultiply};
+    if(isMultiplyAccumulateL(code))
+        return InstructionInfo{.type = TypeMultiplyL, .code = code, .handler = &CPU::executeMultiplyLong};
+
+    if(isDataTransferSignHDW(code))
+        return InstructionInfo{.type = TypeDataTransferSignHDW, .code = code, .handler = &CPU::executeDataTransferSignHDW};
+
+
+
     if(isPSRTransfer(code))
-        return InstructionInfo{.type = TypePSRTransfer, .code = code};
+        return InstructionInfo{.type = TypePSRTransfer, .code = code, .handler = &CPU::executePSRTransfer};
 
     if(isDataProc(code))
-        return InstructionInfo{.type = TypeDataProc, .code = code};
+        return InstructionInfo{.type = TypeDataProc, .code = code, .handler = &CPU::executeDataProc};
 
 
-    return InstructionInfo{.type = UnimplementedInstruction, .code = code};
+    return InstructionInfo{.type = UnimplementedInstruction, .code = code, .handler = &CPU::executeUndefined};
 }
 
 InstructionInfo gba::CPU::decodeInstructionTHUMB(Word code)
 {
     if(isThumbAddSubtract(code))
-        return InstructionInfo{.type = ThumbAddSubtract, .code = code};
+        return InstructionInfo{.type = ThumbAddSubtract, .code = code, .handler = &CPU::executeThumbAddSubtract};
 
     if(isThumbMoveShiftedRegister(code))
-        return InstructionInfo{.type = ThumbMoveShiftedRegister, .code = code};
-        
+        return InstructionInfo{.type = ThumbMoveShiftedRegister, .code = code, .handler = &CPU::executeThumbMoveShiftedRegister};
+
     if(isThumbMoveCompareAddSubtractImmediate(code))
-        return InstructionInfo{.type = ThumbMoveCompareAddSubtractImmediate, .code = code};
+        return InstructionInfo{.type = ThumbMoveCompareAddSubtractImmediate, .code = code, .handler = &CPU::executeThumbMoveCompareAddSubtractImmediate};
 
     if(isThumbALUOperations(code))
-        return InstructionInfo{.type = ThumbALUOperations, .code = code};
+        return InstructionInfo{.type = ThumbALUOperations, .code = code, .handler = &CPU::executeThumbALUOperations};
 
     if(isThumbHiRegisterOperationsBX(code))
-        return InstructionInfo{.type = ThumbHiRegisterOperationsBX, .code = code};
+        return InstructionInfo{.type = ThumbHiRegisterOperationsBX, .code = code, .handler = &CPU::executeThumbHiRegisterOperationsBX};
 
     if(isThumbPCRelativeLoad(code))
-        return InstructionInfo{.type = ThumbPCRelativeLoad, .code = code};
+        return InstructionInfo{.type = ThumbPCRelativeLoad, .code = code, .handler = &CPU::executeThumbPCRelativeLoad};
 
     if(isThumbLoadStoreWithRegisterOff(code))
-        return InstructionInfo{.type = ThumbLoadStoreWithRegisterOff, .code = code};
+        return InstructionInfo{.type = ThumbLoadStoreWithRegisterOff, .code = code, .handler = &CPU::executeThumbLoadStoreWithRegisterOff};
 
     if(isThumbLoadStoreSignExtendedBHW(code))
-        return InstructionInfo{.type = ThumbLoadStoreSignExtendedBHW, .code = code};
+        return InstructionInfo{.type = ThumbLoadStoreSignExtendedBHW, .code = code, .handler = &CPU::executeThumbLoadStoreSignExtendedBHW};
 
     if(isThumbLoadStoreWithImmOffset(code))
-        return InstructionInfo{.type = ThumbLoadStoreWithImmOffset, .code = code};
+        return InstructionInfo{.type = ThumbLoadStoreWithImmOffset, .code = code, .handler = &CPU::executeThumbLoadStoreWithImmOffset};
 
     if(isThumbLoadStoreHalfWord(code))
-        return InstructionInfo{.type = ThumbLoadStoreHalfWord, .code = code};
+        return InstructionInfo{.type = ThumbLoadStoreHalfWord, .code = code, .handler = &CPU::executeThumbLoadStoreHalfWord};
 
     if(isThumbSPRelativeLoadStore(code))
-        return InstructionInfo{.type = ThumbSPRelativeLoadStore, .code = code};
+        return InstructionInfo{.type = ThumbSPRelativeLoadStore, .code = code, .handler = &CPU::executeThumbSPRelativeLoadStore};
 
     if(isThumbLoadAddress(code))
-        return InstructionInfo{.type = ThumbLoadAddress, .code = code};
+        return InstructionInfo{.type = ThumbLoadAddress, .code = code, .handler = &CPU::executeThumbLoadAddress};
 
     if(isThumbAddOffsetToSP(code))
-        return InstructionInfo{.type = ThumbAddOffsetToSP, .code = code};
+        return InstructionInfo{.type = ThumbAddOffsetToSP, .code = code, .handler = &CPU::executeThumbAddOffsetToSP};
 
     if(isThumbPushPopRegisters(code))
-        return InstructionInfo{.type = ThumbPushPopRegisters, .code = code};
+        return InstructionInfo{.type = ThumbPushPopRegisters, .code = code, .handler = &CPU::executeThumbPushPopRegisters};
 
     if(isThumbMultipleLoadStore(code))
-        return InstructionInfo{.type = ThumbMultipleLoadStore, .code = code};
-        
+        return InstructionInfo{.type = ThumbMultipleLoadStore, .code = code, .handler = &CPU::executeThumbMultipleLoadStore};
+
     if(isThumbSoftwareInterrupt(code))
-        return InstructionInfo{.type = ThumbSoftwareInterrupt, .code = code};
+        return InstructionInfo{.type = ThumbSoftwareInterrupt, .code = code, .handler = &CPU::executeThumbSoftwareInterrupt};
 
     if(isThumbConditionalBranch(code))
-        return InstructionInfo{.type = ThumbConditionalBranch, .code = code};
+        return InstructionInfo{.type = ThumbConditionalBranch, .code = code, .handler = &CPU::executeThumbConditionalBranch};
 
     if(isThumbUnconditionalBranch(code))
-        return InstructionInfo{.type = ThumbUnconditionalBranch, .code = code};
+        return InstructionInfo{.type = ThumbUnconditionalBranch, .code = code, .handler = &CPU::executeThumbUnconditionalBranch};
 
     if(isThumbLongBranchWithLink(code))
-        return InstructionInfo{.type = ThumbLongBranchWithLink, .code = code};
+        return InstructionInfo{.type = ThumbLongBranchWithLink, .code = code, .handler = &CPU::executeThumbLongBranchWithLink};
 
-    return InstructionInfo{.type = UnimplementedInstruction, .code = code};
+    return InstructionInfo{.type = UnimplementedInstruction, .code = code, .handler = &CPU::executeUndefined};
 }
 
 gba::CPU::CPU(bool skipBios)
@@ -689,14 +625,26 @@ gba::CPU::CPU(bool skipBios)
     _SPSR_irq.raw = 0;
     _SPSR_und.raw = 0;
 
-    _CPSR.state.mode_bits = 31;
-
+    _CPSR.raw = 0xD3;
+    
     if(skipBios){
+        _CPSR.state.mode_bits = System;
         _R13_SP = 0x03007F00;
         _R13_SVC = 0x03007FE0;
         _R13_irq = 0x03007FA0;
-        _R14_L_R = 0x08000000; 
+        _R14_L_R = 0x08000000;
         _R15_PC = 0x08000000;
+    }
+
+    for(Word i = 0; i < 4096; i++){
+        // decoding Bits 4-7 und 20-27
+        Word instruction = ((i & 0xF) << 4) | ((i >> 4) << 20) | (0xE0000000); // OR never (arm9)
+        armTable[i] = decodeInstructionARM(instruction).handler;
+    }
+    for(Word i = 0; i < 256; i++){
+        // decoding Bits 4-7 und 20-27
+        Word instruction = i << 8;
+        thumbTable[i] = decodeInstructionTHUMB(instruction).handler;
     }
 
 }
@@ -736,10 +684,11 @@ bool gba::CPU::checkCondition(Condition c) const
     return false;
 }
 
-std::string CPU::getDisassembly(Word code){
+std::string CPU::getDisassembly(Word code, Word pc){
     ARMSTATE s;
     auto state = getRegisterState();
-    disasm_init(&s, 0);
+    disasm_init(&s, DISASM_COMMENT | DISASM_INSTR);
+    disasm_address(&s, pc);
     int mode = ((state.CPSR >> 5) & 1u) ? 0 : 1;
     s.arm_mode = mode;
     if(mode == 1){

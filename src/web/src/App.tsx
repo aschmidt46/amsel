@@ -69,6 +69,7 @@ function App() {
         setRequiredFiles(jsarr);
         requiredFilesModal.current?.showModal();
       }
+      cons.initializeControls();
       setEmu(cons);
       setGameTitle(files[0].name);
       setInput(new InputHandler(cons!));
@@ -168,7 +169,7 @@ function App() {
               </div>
             </div>
             <div>
-              <input type='file' accept='.gb, .gbc, .nes, .gba' id='file' ref={inputFile} onChange={(e) => {handleFileSelected(e); }} onKeyDown={preventInput} onKeyUp={preventInput} style={{display: 'none'}}/>
+              <input type='file' accept='.gb, .gbc, .nes, .gba, .nds' id='file' ref={inputFile} onChange={(e) => {handleFileSelected(e); }} onKeyDown={preventInput} onKeyUp={preventInput} style={{display: 'none'}}/>
               <button onClick={() => inputFile.current?.click()} onKeyDown={preventInput} onKeyUp={preventInput} className='btn btn-ghost'>{lang.getTranslation("ChooseRom")}</button>
             </div>
             <span>{showTitle()}</span>
@@ -234,10 +235,11 @@ function App() {
               <li>{lang.getTranslation("ConsoleDescriptionCGB")}</li>
               <li>{lang.getTranslation("ConsoleDescriptionNES")}</li>
               <li>{lang.getTranslation("ConsoleDescriptionGBA")}</li>
+              <li>{lang.getTranslation("ConsoleDescriptionNDS")}</li>
             </ul>
             <p className='py-4'>{lang.getTranslation("SettingsControls")+":"}</p>
             {/* TODO */}
-            <p>Arrow Keys, S(A), A(B), Q(L), W(R), Enter(START), Backspace(SELECT)</p>
+            <p>Arrow Keys, S(A), A(B), X(X), Y(Y), Q(L), W(R), Enter(START), Backspace(SELECT)</p>
             <p className='pt-4 py-4'>
               <a href='https://github.com/aschmidt46/amsel' className='underline' target='_blank'>Repository</a>
             </p>

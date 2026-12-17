@@ -128,7 +128,16 @@ const localStrings = [
     "LinkCableConnectHostAddress",
     "LinkCableConnecting",
     "GBAMissingBios",
-    "RTCString"
+    "RTCString",
+    "NDSHLEBoot",
+    "NDSWritableFirmware",
+    "Screen layout",
+    "top-bottom",
+    "left-right",
+    "Emphasize top",
+    "Emphasize bottom",
+    "X-Button",
+    "Y-Button"
 ];
 
 import german from './assets/locales/de.json'

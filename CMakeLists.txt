@@ -13,10 +13,10 @@ set(CMAKE_CXX_STANDARD_REQUIRED TRUE)
 #add_compile_options(-fsanitize=address)
 #add_link_options(-fsanitize=address)
 
-set(CMAKE_CXX_FLAGS_DEBUG "-g")
-set(CMAKE_CXX_FLAGS_RELEASE "-O2")
-set(CMAKE_C_FLAGS_DEBUG "-g")
-set(CMAKE_C_FLAGS_RELEASE "-O2")
+set(CMAKE_CXX_FLAGS_DEBUG "-g -fno-strict-aliasing")
+set(CMAKE_CXX_FLAGS_RELEASE "-O2 -fno-strict-aliasing")
+set(CMAKE_C_FLAGS_DEBUG "-g -fno-strict-aliasing")
+set(CMAKE_C_FLAGS_RELEASE "-O2 -fno-strict-aliasing")
 
 
 
@@ -40,6 +40,7 @@ option(FEATURE_TEST_SUITE "GBA Tests" OFF)
 option(FEATURE_NES "NES-Core" ON)
 option(FEATURE_CGB "CGB-Core" ON)
 option(FEATURE_GBA "GBA-Core" ON)
+option(FEATURE_NDS "NDS-Core" ON)
 
 option(PROFILE_MODE "Run Emulation as fast as possible" OFF)
 
@@ -49,6 +50,7 @@ cmake_dependent_option(FEATURE_DEBUGGER "Add Debugger to Desktop-App" ON FEATURE
 cmake_dependent_option(FEATURE_CONSOLE "Add Console to Desktop App" ON FEATURE_DESKTOP OFF)
 
 cmake_dependent_option(FEATURE_GAMEBOY_CGB_SUPPORT "Gameboy supports CGB Games" ON FEATURE_CGB OFF)
+cmake_dependent_option(FEATURE_ONLINE_MULTIPLAYER "TCP Link Cable Support on Gameboy" ON FEATURE_CGB OFF)
 
 cmake_dependent_option(FEATURE_NES_NTSC "NTSC Region" ON FEATURE_NES OFF)
 cmake_dependent_option(FEATURE_LOCAL_MULTIPLAYER "Add local Multiplayer support" ON FEATURE_NES OFF)
@@ -66,6 +68,10 @@ endif()
 
 if(FEATURE_LOCAL_MULTIPLAYER)
   add_compile_definitions(FEATURE_LOCAL_MULTIPLAYER)
+endif()
+
+if(FEATURE_ONLINE_MULTIPLAYER)
+  add_compile_definitions(FEATURE_ONLINE_MULTIPLAYER)
 endif()
 
 if(FEATURE_DEBUGGER)
@@ -101,6 +107,8 @@ else()
     if(FEATURE_WEB)
 
       add_compile_definitions(BUILD_WEB)
+      add_compile_options("-pthread")
+      add_link_options("-pthread")
 
       include(${CMAKE_SOURCE_DIR}/cmake/features/web.cmake)
 
@@ -129,6 +137,11 @@ endif()
 if(FEATURE_GBA)
 add_compile_definitions(BUILD_GBA)
 include(${CMAKE_SOURCE_DIR}/cmake/features/gba.cmake)
+endif()
+
+if(FEATURE_NDS)
+add_compile_definitions(BUILD_NDS)
+include(${CMAKE_SOURCE_DIR}/cmake/features/nds.cmake)
 endif()
 
 

@@ -80,7 +80,7 @@ void gba::Bus::drawScanline()
 
 }
 
-void gba::Bus::addCPUCycles(size_t cycles)
+void gba::Bus::addCPUCycles(uint64_t cycles)
 {
     cpu.addCycles(cycles);
 }
@@ -90,13 +90,13 @@ std::pair<float, float> gba::Bus::getSample()
     return apu.getSample();
 }
 
-HalfWord Bus::getIE()
+Word Bus::getIE()
 {
-    return IE;
+    return IE & 0x3FFF;
 }
 
-HalfWord Bus::getIF(){
-    return IF;
+Word Bus::getIF(){
+    return IF & 0x3FFF;
 }
 
 bool Bus::hasIME(){
@@ -565,23 +565,23 @@ Byte gba::Bus::readByte(Word addr)
 void gba::Bus::writeHalfWord(Word addr, HalfWord val)
 {
     if(backupType == BACKUP_EEPROM){
-        if(addr >= 0x09FF'FF00){
+        if(addr >= 0x09FF'FF00 && addr < 0x0A00'0000){
             eeprom->OnWrite(val);
             return;
         }
     
-        else if(addr >= 0x0BFF'FF00){
+        else if(addr >= 0x0BFF'FF00 && addr < 0x0C00'0000){
             eeprom->OnWrite(val);
             return;
         }
     
     
-        else if(addr >= 0x0DFF'FF00){
+        else if(addr >= 0x0DFF'FF00 && addr < 0x0E00'0000){
             eeprom->OnWrite(val);
             return;
         }
     
-        else if(addr >= 0x0D00'0000 && addr < 0x0E00'0000 && gamePak.size() < 0x1000000){ // gamepak < 16MB
+        else if(addr >= 0x0D00'0000 && addr < 0x0E00'0000 && gamePak.size() <= 0x1000000){ // gamepak < 16MB
             eeprom->OnWrite(val);
             return;
         }
@@ -593,20 +593,20 @@ void gba::Bus::writeHalfWord(Word addr, HalfWord val)
 HalfWord gba::Bus::readHalfWord(Word addr)
 {
     if(backupType == BACKUP_EEPROM){
-        if(addr >= 0x09FF'FF00){
+        if(addr >= 0x09FF'FF00 && addr < 0x0A00'0000){
             return eeprom->OnRead();
         }
     
-        else if(addr >= 0x0BFF'FF00){
+        else if(addr >= 0x0BFF'FF00 && addr < 0x0C00'0000){
             return eeprom->OnRead();
         }
     
     
-        else if(addr >= 0x0DFF'FF00){
+        else if(addr >= 0x0DFF'FF00 && addr < 0x0E00'0000){
             return eeprom->OnRead();
         }
     
-        else if(addr >= 0x0D00'0000 && addr < 0x0E00'0000 && gamePak.size() < 0x1000000){ // gamepak < 16MB
+        else if(addr >= 0x0D00'0000 && addr < 0x0E00'0000 && gamePak.size() <= 0x1000000){ // gamepak < 16MB
             return eeprom->OnRead();
         }
     }
@@ -616,6 +616,22 @@ HalfWord gba::Bus::readHalfWord(Word addr)
             return val | (val << 8);
         }
     }
+
+    if((addr - 0x08000000) < 0x06000000){ // in gamepak
+        const Word offset = addr & 0x01FFFFFF;
+        if(offset < gamePak.size()){
+            return *(HalfWord*)(gamePak.data() + offset);
+        }
+    }
+
+    if(addr >= 0x02000000 && addr < 0x02040000){
+        return *(HalfWord*)(wramBoard->data() + (addr - 0x02000000));
+    }
+
+    if(addr >= 0x03000000 && addr < 0x03008000){
+        return *(HalfWord*)(wramChip->data() + (addr - 0x03000000));
+    }
+
     HalfWord A1 = readByteFromWide(addr);
     HalfWord A2 = readByteFromWide(addr + 1);
     return A1 | (A2 << 8);
@@ -624,23 +640,23 @@ HalfWord gba::Bus::readHalfWord(Word addr)
 void gba::Bus::writeWord(Word addr, Word val)
 {
     if(backupType == BACKUP_EEPROM){
-        if(addr >= 0x09FF'FF00){
+        if(addr >= 0x09FF'FF00 && addr < 0x0A00'0000){
             eeprom->OnWrite(val);
             return;
         }
     
-        else if(addr >= 0x0BFF'FF00){
+        else if(addr >= 0x0BFF'FF00 && addr < 0x0C00'0000){
             eeprom->OnWrite(val);
             return;
         }
     
     
-        else if(addr >= 0x0DFF'FF00){
+        else if(addr >= 0x0DFF'FF00 && addr < 0x0E00'0000){
             eeprom->OnWrite(val);
             return;
         }
     
-        else if(addr >= 0x0D00'0000 && addr < 0x0E00'0000 && gamePak.size() < 0x1000000){ // gamepak < 16MB
+        else if(addr >= 0x0D00'0000 && addr < 0x0E00'0000 && gamePak.size() <= 0x1000000){ // gamepak < 16MB
             eeprom->OnWrite(val);
             return;
         }
@@ -654,20 +670,20 @@ void gba::Bus::writeWord(Word addr, Word val)
 Word gba::Bus::readWord(Word addr)
 {
     if(backupType == BACKUP_EEPROM){
-        if(addr >= 0x09FF'FF00){
+        if(addr >= 0x09FF'FF00 && addr < 0x0A00'0000){
             return eeprom->OnRead();
         }
     
-        else if(addr >= 0x0BFF'FF00){
+        else if(addr >= 0x0BFF'FF00 && addr < 0x0C00'0000){
             return eeprom->OnRead();
         }
     
     
-        else if(addr >= 0x0DFF'FF00){
+        else if(addr >= 0x0DFF'FF00 && addr < 0x0E00'0000){
             return eeprom->OnRead();
         }
     
-        else if(addr >= 0x0D00'0000 && addr < 0x0E00'0000 && gamePak.size() < 0x1000000){ // gamepak < 16MB
+        else if(addr >= 0x0D00'0000 && addr < 0x0E00'0000 && gamePak.size() <= 0x1000000){ // gamepak < 16MB
             return eeprom->OnRead();
         }
     }
@@ -678,11 +694,31 @@ Word gba::Bus::readWord(Word addr)
         }
     }
     if(addr >= 0x08000000 && addr < 0x0E000000){
-        if((addr >= 0x08000000 && addr < 0x0A000000 && addr - 0x08000000 > gamePak.size()) // Schlecht.
-            || (addr >= 0x0A000000 &&  addr < 0x0C000000 && addr - 0x0A000000 > gamePak.size())
-            || (addr >= 0x0C000000 &&  addr < 0x0E000000 && addr - 0x0C000000 > gamePak.size()))
+        if((addr >= 0x08000000 && addr < 0x0A000000 && addr - 0x08000000 >= gamePak.size()) // Schlecht.
+            || (addr >= 0x0A000000 &&  addr < 0x0C000000 && addr - 0x0A000000 >= gamePak.size())
+            || (addr >= 0x0C000000 &&  addr < 0x0E000000 && addr - 0x0C000000 >= gamePak.size()))
         return ((addr >> 1) & 0xFFFF) | ((((addr >> 1) + 1) & 0xFFFF) << 16);
     }
+
+    if((addr - 0x08000000) < 0x06000000){ // in gamepak
+        const Word offset = addr & 0x01FFFFFF;
+        if(offset < gamePak.size()){
+            return *(Word*)(gamePak.data() + offset);
+        }
+    }
+
+    if(addr < 0x4000){
+        return *(Word*)(bios.data() + addr);
+    }
+
+    if(addr >= 0x02000000 && addr < 0x02040000){
+        return *(Word*)(wramBoard->data() + (addr - 0x02000000));
+    }
+
+    if(addr >= 0x03000000 && addr < 0x03008000){
+        return *(Word*)(wramChip->data() + (addr - 0x03000000));
+    }
+
     Word A1 = readByteFromWide(addr);
     Word A2 = readByteFromWide(addr + 1);
     Word A3 = readByteFromWide(addr + 2);
@@ -690,7 +726,7 @@ Word gba::Bus::readWord(Word addr)
     return A1 | (A2 << 8) | (A3 << 16) | (A4 << 24);
 }
 
-size_t gba::Bus::getClocks() const
+uint64_t gba::Bus::getClocks() const
 {
     return clocks;
 }
@@ -713,7 +749,7 @@ gba::Bus::Bus() : cpu(false), apu(nullptr), IME(0x04000208), waitCNT(0x04000204)
 }
 
 void gba::Bus::init(bool skipBios, bool rtc) {
-    scheduler = std::make_unique<Scheduler>(this);
+    scheduler = std::make_unique<Scheduler<EventType, Bus>>(this);
     scheduler->init();
     for(int i = 0; i < 4; i++){
         timers[i] = Timer(i, this);
@@ -722,10 +758,6 @@ void gba::Bus::init(bool skipBios, bool rtc) {
     ppu = PPU(shared_from_this());
     new (&cpu) CPU(this, skipBios);
     apu = APU(this);
-    cpu.armCacheSize = this->gamePak.size() / 4;
-    cpu.thumbCacheSize = this->gamePak.size() / 2;
-    cpu.armCacheSizeBIOS = this->bios.size() / 4;
-    cpu.thumbCacheSizeBIOS = this->bios.size() / 2;
     switch(backupType){
         case BACKUP_FLASH_64:
             flash = std::make_unique<Flash>(0x10000);
@@ -753,10 +785,6 @@ gba::Bus::Bus(const char *path, const char* biosPath) : Bus() {
                                   std::istreambuf_iterator<char>());
 
     this->gamePak = contents;
-    this->armCache = std::vector<InstructionInfo>(gamePak.size() / 4);
-    this->thumbCache = std::vector<InstructionInfo>(gamePak.size() / 2);
-    this->cpu.armCacheSize = armCache.size();
-    this->cpu.thumbCacheSize = thumbCache.size();
     stream.close();
     determineBackup();
 
@@ -772,19 +800,11 @@ gba::Bus::Bus(const char *path, const char* biosPath) : Bus() {
         messageQueue.enqueue(m);
         missingBios = true;
     }
-    this->armCacheBIOS = std::vector<InstructionInfo>(bios.size() / 4);
-    this->thumbCacheBIOS = std::vector<InstructionInfo>(bios.size() / 2);
-    this->cpu.armCacheSizeBIOS = armCacheBIOS.size();
-    this->cpu.thumbCacheSizeBIOS = thumbCacheBIOS.size();
     #endif
 }
 
 gba::Bus::Bus(const std::vector<Byte> &bytes)  : Bus(){
     this->gamePak = bytes;
-    this->armCache = std::vector<InstructionInfo>(gamePak.size() / 4);
-    this->thumbCache = std::vector<InstructionInfo>(gamePak.size() / 2);
-    this->cpu.armCacheSize = armCache.size();
-    this->cpu.thumbCacheSize = thumbCache.size();
     determineBackup();
 };
 
@@ -825,7 +845,7 @@ void gba::Bus::clock() {
     if(!halted || steps > 0 || !cpu.pipelineHasValue()){
         clocks++;
         apu.clockPCM();
-        scheduler->clock();
+        scheduler->increaseTime();
 
         cpu.clock();
 
@@ -999,8 +1019,4 @@ std::tuple<std::string, std::string, std::string> gba::Bus::getLastTransaction()
 
 void gba::Bus::loadBios(const std::vector<uint8_t> &content) {
     this->bios = content;
-    this->armCacheBIOS = std::vector<InstructionInfo>(bios.size() / 4);
-    this->thumbCacheBIOS = std::vector<InstructionInfo>(bios.size() / 2);
-    this->cpu.armCacheSizeBIOS = armCacheBIOS.size();
-    this->cpu.thumbCacheSizeBIOS = thumbCacheBIOS.size();
 }

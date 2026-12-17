@@ -5,6 +5,7 @@
 #include <memory>
 #include "../ibus.h"
 #include <vector>
+#include <array>
 #include "arm7tdmi_types.h"
 
 namespace gba{
@@ -23,7 +24,9 @@ namespace gba{
 
         StatusRegister _CPSR, _SPSR_fiq, _SPSR_SVC, _SPSR_abt, _SPSR_irq, _SPSR_und; // Init in Konstruktor
 
+        
         public:
+        bool haltMode = false;
         inline OperatingMode mode() const{
             return (OperatingMode)_CPSR.state.mode_bits;
             // switch(_CPSR.state.mode_bits){
@@ -112,7 +115,7 @@ namespace gba{
         
         
         // Pipeline Zustand
-        InstructionInfo pipeline[2] = {};
+        int64_t pipeline[2] = {-1,-1};
         
         size_t remainingCycles = 0; // Extreme Vereinfachung, muss ich ändern
 
@@ -134,6 +137,9 @@ namespace gba{
         static InstructionInfo decodeInstructionTHUMB(Word code);
         static std::string printInstructionType(InstructionType t);
         bool executeInstruction();
+
+        std::array<InstructionHandler, 4096> armTable{nullptr};
+        std::array<InstructionHandler, 256> thumbTable{nullptr};
         
         // ARM
         // return -> Sprung ja nein
@@ -180,12 +186,14 @@ namespace gba{
         // Debug
         bool advanced = false;
         
-        
+        std::ofstream outs;
         public:
         CPU(bool skipBios = true);
         CPU(IBus* bus, bool skipBios = true) : CPU(skipBios){
             this->bus = bus;
+            this->outs = std::ofstream("arm7log.txt");
         };
+        bool startLogging = false;
         
         // führt die nächste Instruktion aus, falls das möglich ist
         void advanceCPU();
@@ -195,19 +203,34 @@ namespace gba{
         Word getPC() const{
             return _R15_PC;
         };
+        void setPC(Word val){
+            _R15_PC = val;
+        }
+        void setLR(Word val){
+            _R14_L_R = val;
+        }
+        void setIP(Word val){
+            _R12 = val;
+        }
 
+        void initialNDS(){
+            _R13_SP = 0x380FD80;
+            _R13_irq = 0x380FF80;
+            _R13_SVC = 0x380FFC0;
+        }
+
+        void runFor(bool interruptPending, size_t cycles);
         void clock();
         bool pollInterrupts();
+        inline void enterHaltMode(){
+            haltMode = true;
+        }
 
         bool pipelineIsSaturated();
         void flushPipeline();
         template<bool isARM, bool testMode>
         void advancePipeline();
         void addCycles(size_t cycles);
-        size_t armCacheSize = 0;
-        size_t thumbCacheSize = 0;
-        size_t armCacheSizeBIOS = 0;
-        size_t thumbCacheSizeBIOS = 0;
 
 
         // Debug
@@ -229,7 +252,7 @@ namespace gba{
         InstructionInfo getInstructionInPipeline();
         std::string printCPSR();
         std::string printMode();
-        std::string getDisassembly(Word code);
+        std::string getDisassembly(Word code, Word pc = 0);
 
     };
 };

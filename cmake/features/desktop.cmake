@@ -20,6 +20,7 @@ FetchContent_Declare(
 FetchContent_MakeAvailable(imgui)
   
 set(RTAUDIO_BUILD_STATIC_LIBS TRUE)
+set(RTAUDIO_BUILD_TESTING FALSE)
 FetchContent_Declare(
   rtaudio
   GIT_REPOSITORY  https://github.com/thestk/rtaudio.git
@@ -81,6 +82,21 @@ add_library(imgui STATIC
   deps/imgui/misc/cpp/imgui_stdlib.cpp
 )
 
+FetchContent_Declare(
+  implot_src
+  GIT_REPOSITORY "https://github.com/epezent/implot"
+  GIT_TAG        "v1.1"
+  SOURCE_DIR     "${CMAKE_SOURCE_DIR}/deps/implot"
+)
+FetchContent_Populate(implot_src)
+include_directories("${CMAKE_SOURCE_DIR}/deps/implot")
+
+add_library(implot STATIC
+  deps/implot/implot.cpp
+  deps/implot/implot_items.cpp
+)
+
+
 add_library(whereami STATIC
   deps/whereami/src/whereami.c
 )
@@ -103,6 +119,8 @@ src/framework/locale.h
 src/framework/locale.cpp
 src/console/dummy_implementation.h
 src/framework/vector.h
+src/framework/control.h
+src/framework/control.cpp
 )
 
 
@@ -114,6 +132,7 @@ target_compile_options(AMSEL PUBLIC -Wall)
 target_link_libraries(AMSEL whereami)
 target_link_libraries(AMSEL rtaudio)
 target_link_libraries(AMSEL imgui)
+target_link_libraries(AMSEL implot)
 
 set(BUILD_SHARED_LIBS FALSE)
 glad_add_library(glad_gl_core_46 STATIC API gl:core=4.6)

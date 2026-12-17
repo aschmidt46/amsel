@@ -15,6 +15,7 @@ CMakeUserPresets.json
 compile_commands.json
 roms/
 gbaroms/
+ndsroms/
 debug/
 deps/
 test/
@@ -24,3 +25,8 @@ README-deploy.md
 .cache/
 out/
 CMakeSettings.json
+BATTERY/
+NO$GBA.EXE
+NO$GBA.INP
+src/nds/resources/database.xml
+src/nds/resources/conversion.py

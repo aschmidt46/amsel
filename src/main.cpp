@@ -38,7 +38,10 @@ Screen* screen;
 Console* console;
 std::mutex consoleLock;
 GLFWwindow* window;
+bool mouseIsDown = false;
+GLFWcursor* touchCursor;
 std::vector<std::pair<std::string, std::vector<SystemOption>*>> systemOptions;
+std::vector<std::pair<std::string, ControlOptions*>> controlOptions;
 #ifdef BUILD_DESKTOP
 asio::io_context io_context;
 #endif
@@ -74,11 +77,13 @@ int run(int argc, wchar_t** argv)
   // Audiosystem taktet die Konsole in separatem Thread
   std::thread t(&AudioSystem::start, &audiosystem);
 
+  #ifdef FEATURE_ONLINE_MULTIPLAYER
   std::thread nt([&](){
     while(!stopNetworkThread){
       io_context.run();
     }
   });
+  #endif
 
   glfwSwapInterval(0);
   while(!glfwWindowShouldClose(window)){
@@ -93,7 +98,9 @@ int run(int argc, wchar_t** argv)
 
     {
       std::lock_guard lock{consoleLock};
-      screen->copyBufferToScreen(console->accessFramebuffer());
+      for(size_t i = 0; i < console->getNumScreens(); i++){
+        screen->copyBufferToScreen(console->accessFramebuffer(i), i);
+      }
     }
   }
   #else
@@ -105,14 +112,17 @@ int run(int argc, wchar_t** argv)
     if(std::chrono::duration_cast<milliseconds>(t2).count() >= 1000){
       float speed = float(fps) / 59.73f;
       speed = std::floorf(speed * 100.0f) / 100.0f;
-      std::cout << "FPS: " << fps << " (" << speed << "x)\n";
+      std::string t = "FPS: " + std::to_string(fps) + " (" + std::to_string(speed) + "x)";
+      appendTitle(window, t);
       t1 = high_resolution_clock::now();
       fps = 0;
     }
     while(!console->frameIsReady()){
       console->clockUntilSampleReady();
     }
-    screen->copyBufferToScreen(console->accessFramebuffer());
+    for(size_t i = 0; i < console->getNumScreens(); i++){
+      screen->copyBufferToScreen(console->accessFramebuffer(i), i);
+    }
     onWindowUpdate();
     screen->present();
     gui.render();
@@ -126,7 +136,9 @@ int run(int argc, wchar_t** argv)
   stopNetworkThread = true;
   #ifndef PROFILE_MODE
   t.join();
+  #ifdef FEATURE_ONLINE_MULTIPLAYER
   nt.join();
+  #endif
   #endif
   cleanUp(window);
   return 0;

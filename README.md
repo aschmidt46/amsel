@@ -1,13 +1,15 @@
 # Antons Multi-System-Emulator (AMSEL)<img src="resources/amsel.png" height="auto" width="80" style="border-radius:50%">
 
-Cross-Plattform emulator product line in C++ (NES, DMG, CGB, GBA)
+Cross-Plattform emulator product line in C++ (NES, DMG, CGB, GBA, NDS)
 
 ## <a href="https://aschmidt46.github.io/amsel/">Web-Demo</a>
 
 <img src="resources/crystal.png" width="48%">   <img src="resources/zelda.png" width="48%">
 <img src="resources/super-circuit.png" width="48%">   <img src="resources/emerald.png" width="48%">
+<img src="resources/black.png" width="48%">   <img src="resources/mkds.png" width="48%">
 
 ## Systems and Compatibility
+Every system comes with a built in debugger that is more or less feature-rich depending on my needs during development.
 ### Nintendo Entertainment System
 - Behaviour was developed conforming to NTSC, added experimental PAL setting
 - Most common Mappers implemented (MMC1, UxROM, CNROM, (MMC3), AxROM)
@@ -24,6 +26,12 @@ Cross-Plattform emulator product line in C++ (NES, DMG, CGB, GBA)
 - Plays most games that don't rely on obscure behaviour or precise timings
 - Timings, Waitstates not implemented
 - Performance is weak
+### Nintendo DS
+- Most peripherals are implemented
+- firmware boots
+- 3D engine mostly working
+- audio mostly working
+- wifi missing
 
 ## Features
 - Persistent settings (Volume, keybinds, language, etc.)
@@ -37,7 +45,8 @@ Cross-Plattform emulator product line in C++ (NES, DMG, CGB, GBA)
 - React web interface, includes smartphone layout
 
 ## Structure
-The project is mostly written in C++. The individual consoles are decoupled from the interface, making the emulator easily extensible in theory, however some parts currently assume a NES / gameboy layout. The desktop frontend is implemented in Dear ImGui, running in an OpenGL 4.6 context.
+The project is mostly written in C++. The individual consoles are decoupled from the interface, making the emulator easily extensible. Controls are now decoupled, with the system core needing to provide an interface that specifies number of controllers, buttons, mappings etc.. The number of buttons to be used is currently restricted to the ones in use by supported systems. Analog axes are not supported and mapped to on / off inputs. A System may also provide a touch screen surface, whose dimensions may be freely set. With the inclusion of the NDS, systems can now support multiple screens, although they need to be of the same size. Screen Layouts can also be provided to the frontend, to arrange said screens freely. (Rotation is currently not supported)
+The desktop frontend is implemented in Dear ImGui, running in an OpenGL 4.5 context.
 
 I implemented the gameboy emulator in a separate project at first to learn Rust, which is why it's written in that language. To include it here, I defined a FFI in Rust CXX. Using Corrosion in Cmake it's trivial to then include it in an existing C++ project.
 
@@ -67,6 +76,8 @@ make
 ## building the web app
 
 requires Emscripten and npm.
+Including the cgbcore now requires the Rust nightly toolchain as well as rust-src. The rust std library has to be built to support -pthread in emscripten.
+Refer to the build.yaml for details.
 
 ```
 emcmake cmake .. -DFEATURE_WEB=ON -DFEATURE_DESKTOP=OFF
@@ -95,6 +106,50 @@ Then use appropriate build tool.
 cmake .. -DFEATURE_TEST_SUITE=ON
 make test
 ```
+
+# Resources
+System information / test roms that helped me immensely during development.
+
+## NES
+[NesDev Wiki](https://www.nesdev.org/wiki/NES_reference_guide)  
+[6502 instruction reference](https://www.masswerk.at/6502/6502_instruction_set.html)  
+[Blargg's APU reference](https://www.nesdev.org/apu_ref.txt)  
+[NesDev Forums](https://forums.nesdev.org/) (many game-specific issues)  
+[test roms](https://github.com/christopherpow/nes-test-roms)
+
+## Gameboy
+[gbdev pandocs](https://gbdev.io/pandocs/)  
+[src/cgb/resources/Opcodes.json](https://gbdev.io/gb-opcodes/optables/)  
+[SM83 instruction set reference](https://rgbds.gbdev.io/docs/v1.0.4/gbz80.7)  
+[Blargg's test roms](https://github.com/retrio/gb-test-roms)  
+[cgb-acid2 test rom](https://github.com/mattcurrie/cgb-acid2)
+
+## GBA
+[GBATEK](https://problemkaputt.de/gbatek.htm)  
+[ARM7TDMI Datasheet](https://www.dwedit.org/files/ARM7TDMI.pdf)  
+[TONC](https://www.coranac.com/tonc/text/) (ppu explanation + test roms)  
+[Explaining GBA Real-Time Clock](https://bmchtech.github.io/post/rtc/)  
+[Notes on GBA PPU: Windows and Blending](https://raddad772.github.io/2025/01/02/notes-on-GBA-PPU-windows-and-blending.html)  
+[Cartridge Backup Storage](https://dillonbeliveau.com/2020/06/05/GBA-FLASH.html)  
+[GBA Audio](https://jsgroth.dev/blog/posts/gba-audio/)  
+[ARM7TDMI single-step tests](https://github.com/SingleStepTests/ARM7TDMI)  
+[armwrestler test rom](https://github.com/destoer/armwrestler-gba-fixed)  
+[jsmolka test suite](https://github.com/jsmolka/gba-tests)  
+[mGBA test suite](https://github.com/mgba-emu/suite)
+
+## NDS
+\+ everything from gba  
+[GBATEK](https://problemkaputt.de/gbatek.htm)  
+[GBATEK addendum](https://melonds.kuribo64.net/board/thread.php?pid=6560)  
+[Living on the Edge](https://hydr8gon.github.io/noods/2021/01/15/living-on-edge.html)  
+[Nintendo DS Geometry and Rendering Engine notes](https://raddad772.github.io/2025/03/14/nds_ge_re_basics.html)  
+[MelonDS Blog + Forums](https://melonds.kuribo64.net)  
+[MelonDS Source Code](https://github.com/melonDS-emu/melonDS)  
+[Shonumi Blog](https://shonumi.github.io/blog/nds_rolling.html)  
+[libnds examples](https://github.com/devkitPro/nds-examples) (+ calico source code)  
+[blocksds examples](https://codeberg.org/blocksds/sdk)  
+[rockwrestler test rom](https://github.com/RockPolish/rockwrestler)  
+[armwrestler test rom](https://github.com/Atem2069/armwrestler-fixed)
 
 # License
 AMSEL is licensed under BSD-3.

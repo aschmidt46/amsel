@@ -50,7 +50,7 @@ export function GameController ({inp} : {inp : InputHandler}){
     }
 
     return(
-        <div className="grid grid-cols-9 gap-2 m-10" style={{position: "absolute", bottom: 0}}>
+        <div className="grid grid-cols-9 gap-2 m-10">
             <div>
                 <button className="btn rounded-xl w-30 btn-xl" onContextMenu={pctx} 
                 onTouchStart={ () => maybePress(GameInput.GameL)} onTouchEnd={ () => maybeUnpress(GameInput.GameL)}>
@@ -75,7 +75,6 @@ export function GameController ({inp} : {inp : InputHandler}){
                     {arrowUp()}</button>
             </div>
             <div style={{pointerEvents: "none"}}></div>
-            <div style={{pointerEvents: "none"}}></div>
             <div><button className="btn rounded-3xl w-15" onContextMenu={pctx}
             onTouchStart={ () => maybePress(GameInput.GameSelect)} onTouchEnd={ () => maybeUnpress(GameInput.GameSelect)}>
                 Select</button></div>
@@ -83,6 +82,9 @@ export function GameController ({inp} : {inp : InputHandler}){
             onTouchStart={ () => maybePress(GameInput.GameStart)} onTouchEnd={ () => maybeUnpress(GameInput.GameStart)}>
                 Start</button></div>
             <div style={{pointerEvents: "none"}}></div>
+            <div><button className="btn btn-square btn-xl btn-circle w-15 h-15" onContextMenu={pctx}
+                onTouchStart={ () => maybePress(GameInput.GameX)} onTouchEnd={ () => maybeUnpress(GameInput.GameX)}>
+            X</button></div>
             <div style={{pointerEvents: "none"}}></div>
             <div style={{pointerEvents: "none"}}></div>
 
@@ -95,7 +97,9 @@ export function GameController ({inp} : {inp : InputHandler}){
                 {arrowRight()}</button></div>
             <div style={{pointerEvents: "none"}}></div>
             <div style={{pointerEvents: "none"}}></div>
-            <div style={{pointerEvents: "none"}}></div>
+            <div><button className="btn btn-square btn-xl btn-circle w-15 h-15" onContextMenu={pctx}
+                onTouchStart={ () => maybePress(GameInput.GameY)} onTouchEnd={ () => maybeUnpress(GameInput.GameY)}>
+            Y</button></div>
             <div style={{pointerEvents: "none"}}></div>
             <div><button className="btn btn-square btn-xl btn-circle w-15 h-15" onContextMenu={pctx}
             onTouchStart={ () => maybePress(GameInput.GameA)} onTouchEnd={ () => maybeUnpress(GameInput.GameA)}>
@@ -109,10 +113,10 @@ export function GameController ({inp} : {inp : InputHandler}){
             <div style={{pointerEvents: "none"}}></div>
             <div style={{pointerEvents: "none"}}></div>
             <div style={{pointerEvents: "none"}}></div>
+            <div style={{pointerEvents: "none"}}></div>
             <div><button className="btn btn-square btn-xl btn-circle w-15 h-15" onContextMenu={pctx}
             onTouchStart={ () => maybePress(GameInput.GameB)} onTouchEnd={ () => maybeUnpress(GameInput.GameB)}>
                 B</button></div>
-            <div style={{pointerEvents: "none"}}></div>
             <div style={{pointerEvents: "none"}}></div>
             <div style={{pointerEvents: "none"}}></div>
     </div>

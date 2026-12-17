@@ -88,7 +88,7 @@ bool gba::CPU::executeBlockDataTransfer(Word instruction)
     bool R15InTransferList = instruction & (1u << 15);
     int actualMode = (S && !L && R15InTransferList) || (!R15InTransferList && S) ? User : mode();
     bool transferCPSR = L && S && R15InTransferList;
-    Word origAddr = *registerMap[actualMode][Rn];
+    Word origAddr = *registerMap[mode()][Rn];
     Word addr = origAddr;
 
     if(addr < 0x0E000000 || addr >= 0x0F000000){ // SRAM Region nicht aligned!
@@ -104,7 +104,7 @@ bool gba::CPU::executeBlockDataTransfer(Word instruction)
 
     if(W){ // Aufpassen, überprüfen
         if(!baseInRegisterList || (!L || !firstRegister))
-            *registerMap[actualMode][Rn] = origAddr + ( (U ? 1 : -1) * numberOfRegs * incr);
+            *registerMap[mode()][Rn] = origAddr + ( (U ? 1 : -1) * numberOfRegs * incr);
     }
 
     for(unsigned int i=0; i < 16; i++){
@@ -119,7 +119,7 @@ bool gba::CPU::executeBlockDataTransfer(Word instruction)
                 // Spezialfall für leere Registerliste
                 if(emptyRegList && i==15 && !U) addr -= incr * 16;
 
-                if(i==Rn && baseInRegisterList && firstRegister){
+                if(i==Rn && baseInRegisterList && firstRegister && actualMode == mode()){
                     writeWordUnaligned(addr - downOffset, origAddr);
                 }
                 else{
@@ -215,6 +215,9 @@ bool gba::CPU::executeCoProcDataTransfer(Word instruction)
 bool gba::CPU::executeCoProcRegTransfer(Word instruction)
 {
     std::cout << "Coprozessor-Registertransfer aufgerufen!" << instruction << std::endl;
+    Word Pn = (instruction >> 8) & 0xF;
+    std::cout << "Nummer: " << Pn << "\n";
+    std::cout << "R15: " << _R15_PC << "\n";
     return false;
 }
 
@@ -668,8 +671,7 @@ bool gba::CPU::executeSingleDataTransfer(Word instruction)
             writeByte(modifiedBase, *registerMap[mode()][sourceDestReg] + (sourceDestReg == R15 ? 4 : 0));
         }
         else{
-            modifiedBase &= ~(0b11); // Wort Alignment (Immer)
-            writeWordUnaligned(modifiedBase, *registerMap[mode()][sourceDestReg] + (sourceDestReg == R15 ? 4 : 0));
+            writeWordUnaligned(modifiedBase & ~0b11u, *registerMap[mode()][sourceDestReg] + (sourceDestReg == R15 ? 4 : 0));
         }
     }
 

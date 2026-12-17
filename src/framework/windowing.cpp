@@ -8,6 +8,9 @@
 #ifdef BUILD_GBA
 #include "console/gba_implementation.h"
 #endif
+#ifdef BUILD_NDS
+#include "console/nds_implementation.h"
+#endif
 #ifdef BUILD_NES
 #include "console/nes_implementation.h"
 #endif
@@ -15,6 +18,7 @@
 #include "imgui.h"
 #include "imgui_impl_glfw.h"
 #include "imgui_impl_opengl3.h"
+#include "implot.h"
 
 #include "icon.h"
 #include "styles.h"
@@ -40,7 +44,7 @@ GLFWwindow* initWindow(){
   int result = glfwInit();
   if (!result) { std::cout << ("glfw init failed!") << std::endl; return nullptr; }
   glfwWindowHint( GLFW_CONTEXT_VERSION_MAJOR, 4 );
-  glfwWindowHint( GLFW_CONTEXT_VERSION_MINOR, 6 );
+  glfwWindowHint( GLFW_CONTEXT_VERSION_MINOR, 5 );
   glfwWindowHint( GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE );
   GLFWwindow* window = glfwCreateWindow(2*width, 2*height, title.c_str(), NULL, NULL);
   glfwMakeContextCurrent(window);
@@ -60,9 +64,13 @@ GLFWwindow* initWindow(){
 
   IMGUI_CHECKVERSION();
   ImGui::CreateContext();
+  ImPlot::CreateContext();
   ImGuiIO& io = ImGui::GetIO();
   io.ConfigFlags |= ImGuiConfigFlags_ViewportsEnable;       // Multi Viewport für Debugger (braucht docking branch)
   io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
+  io.ConfigFlags |= ImGuiConfigFlags_NoMouseCursorChange;
+
+  touchCursor = glfwCreateStandardCursor(GLFW_CROSSHAIR_CURSOR);
 
   ImGui_ImplGlfw_InitForOpenGL(window, true);
   ImGui_ImplOpenGL3_Init();
@@ -153,10 +161,16 @@ void registerConsoles(){
   auto gba = GbaImplementation(dummyrom);
   registeredConsoles.push_back(&gba);
   #endif
+  #ifdef BUILD_NDS
+  auto nds = NDSImplementation(dummyrom);
+  registeredConsoles.push_back(&nds);
+  #endif
 
   for(const auto &cs : registeredConsoles){
     auto options = cs->getSystemOptions();
     systemOptions.push_back({cs->getConsoleName(), options});
+    cs->initializeControls();
+    controlOptions.push_back({cs->getConsoleName(), cs->getControlOptions()});
   }
   FileIO::getInstance().loadSystemSettings(systemOptions);
 }
@@ -165,6 +179,7 @@ void cleanUp(GLFWwindow* window){
   delete console;
   ImGui_ImplOpenGL3_Shutdown();
   ImGui_ImplGlfw_Shutdown();
+  ImPlot::DestroyContext();
   ImGui::DestroyContext();
   glfwDestroyWindow(window);
   delete screen;
@@ -241,6 +256,15 @@ void onWindowUpdate()
 void updateTitle(GLFWwindow* window){
   
     auto fn = title + " - " + gameTitle;
+    if(gameTitle.size()==0){
+      fn = title;
+    }
+    glfwSetWindowTitle(window, fn.c_str());
+}
+
+void appendTitle(GLFWwindow* window, std::string t)
+{
+  auto fn = title + " - " + gameTitle + " " + " - " + t;
     if(gameTitle.size()==0){
       fn = title;
     }

@@ -9,19 +9,20 @@ export function GlCanvas({emuObject, moodLighting} : {emuObject : CXXConsole, mo
     const backgroundCanvas = useRef<HTMLCanvasElement>(null);
     const [actx, setActx] = useState(new AudioContext({sampleRate: 20000}));
 
-    const [aspect, setAspect] = useState(1)
+    // const [aspect, setAspect] = useState(1)
     const [anode, setAnode] = useState<{audioNode: AudioWorkletNode | null}>({audioNode: null});
+    const [touchPressed, setTouchPressed] = useState<boolean>(false);
 
-    const [margin, setMargin] = useState("");
+    // const [margin, setMargin] = useState("");
 
-    window.addEventListener("resize", () => {
-        if(window.innerHeight > window.innerWidth){
-            setMargin("mb-80");
-        }
-        else{
-            setMargin("");
-        }
-    });
+    // window.addEventListener("resize", () => {
+    //     if(window.innerHeight > window.innerWidth){
+    //         setMargin("mb-80");
+    //     }
+    //     else{
+    //         setMargin("");
+    //     }
+    // });
 
     const vertexCode = `#version 300 es
         in vec3 aPos;
@@ -42,14 +43,16 @@ export function GlCanvas({emuObject, moodLighting} : {emuObject : CXXConsole, mo
     // Setup
     useEffect(() => {
         let animationFrame = 0;
+        let vbos : WebGLBuffer[] = [];
         const cur = emuCanvas.current!;
         const gl = cur.getContext("webgl2", {preserveDrawingBuffer: true})!;
         if(!gl) return;
 
-        if(emuObject){
-            const ratio = emuObject.getX() / emuObject.getY();
-            setAspect(ratio);
-        }
+        // if(emuObject){
+        //     const sc = emuObject.getScreenConfig();
+        //     const ratio = (emuObject.getX() * sc.totalWidthMul) / (emuObject.getY() * sc.totalHeightMul);
+        //     setAspect(ratio);
+        // }
 
         gl.clearColor(0,0,0,1);
         gl.clear(gl.COLOR_BUFFER_BIT);
@@ -84,19 +87,44 @@ export function GlCanvas({emuObject, moodLighting} : {emuObject : CXXConsole, mo
         const apos = gl.getAttribLocation(program, "aPos");
         const atex = gl.getAttribLocation(program, "aTex");
 
+        if(emuObject){
+            const sc = emuObject.getScreenConfig();
+            for(const vbo of vbos){
+                gl.deleteBuffer(vbo);
+            }
+            vbos = [];
+
+            const x = emuObject.getX() * sc.totalWidthMul;
+            const y = emuObject.getY() * sc.totalHeightMul;
+            for(let i = 0; i < sc.screens.size(); i++){
+                const screen = sc.screens.get(i)!;
+                const vboPos = gl.createBuffer();
+                vbos.push(vboPos);
+                gl.bindBuffer(gl.ARRAY_BUFFER, vboPos);
+    
+                const left = screen.xOffset;
+                const top = screen.yOffset;
+                const right = left + emuObject.getX() * screen.scaling;
+                const bottom = top + emuObject.getY() * screen.scaling;
+    
+                // [-1, +1]
+                const x0 = (left / x) * 2 - 1;
+                const x1 = (right / x) * 2 - 1;
+                const y0 = 1 - (top / y) * 2;
+                const y1 = 1 - (bottom / y) * 2;
+    
+                const quadPos = new Float32Array(
+                [
+                    x0,y1,1.0,
+                    x0,y0,1.0,
+                    x1,y1,1.0,
+                    x1,y0,1.0
+                ]);
+                
+                gl.bufferData(gl.ARRAY_BUFFER, quadPos, gl.STATIC_DRAW);
+            }
+        }
         
-        const vboPos = gl.createBuffer();
-        gl.bindBuffer(gl.ARRAY_BUFFER, vboPos);
-        
-        const quadPos = new Float32Array(
-            [
-                -1.0,-1.0,1.0,
-                -1.0,1.0,1.0,
-                1.0,-1.0,1.0,
-                1.0,1.0,1.0
-            ]);
-            
-        gl.bufferData(gl.ARRAY_BUFFER, quadPos, gl.STATIC_DRAW);
 
         const ebo = gl.createBuffer();
         gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ebo);
@@ -122,12 +150,6 @@ export function GlCanvas({emuObject, moodLighting} : {emuObject : CXXConsole, mo
         gl.bufferData(gl.ARRAY_BUFFER, quadTex, gl.STATIC_DRAW);
         
         gl.enableVertexAttribArray(apos);
-
-        gl.bindBuffer(gl.ARRAY_BUFFER, vboPos);
-
-        gl.vertexAttribPointer(apos, 3, gl.FLOAT, false, 0, 0);
-
-
 
         gl.enableVertexAttribArray(atex);
 
@@ -188,10 +210,16 @@ export function GlCanvas({emuObject, moodLighting} : {emuObject : CXXConsole, mo
                 if(emuObject){
     
                     gl.bindTexture(gl.TEXTURE_2D, texture);
-                    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, emuObject.getX(), emuObject.getY(), 0, gl.RGBA, gl.UNSIGNED_BYTE,
-                    emuObject.accessFramebufferJS());
+                    let i = 0;
                     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-                    gl.drawElements(gl.TRIANGLES, 6, gl.UNSIGNED_INT, 0);
+                    for(const vbo of vbos){
+                        gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+                        gl.vertexAttribPointer(apos, 3, gl.FLOAT, false, 0, 0);
+                        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, emuObject.getX(), emuObject.getY(), 0, gl.RGBA, gl.UNSIGNED_BYTE,
+                            emuObject.accessFramebufferJSI(i));
+                        i++;
+                        gl.drawElements(gl.TRIANGLES, 6, gl.UNSIGNED_INT, 0);
+                    }
                     animationFrame = requestAnimationFrame(render);
 
                     if(backgroundCanvas.current){
@@ -213,28 +241,64 @@ export function GlCanvas({emuObject, moodLighting} : {emuObject : CXXConsole, mo
         return () => {cancelAnimationFrame(animationFrame);}
     }, [emuObject, fragmentCode, vertexCode, actx, anode]);
 
-    const style : CSSProperties = {
-      maxWidth: "100%",
-      height: "100%"
-    }
-
     function getHeight(){
-        if(emuObject) return emuObject.getY();
+        if(emuObject){
+            const sc = emuObject.getScreenConfig();
+            return emuObject.getY() * sc.totalHeightMul;
+        }
         else return 1;
     }
     function getWidth(){
-        if(emuObject) return emuObject.getX();
+        if(emuObject){
+            const sc = emuObject.getScreenConfig();
+            return emuObject.getX() * sc.totalWidthMul;
+        }
         else return 1;
     }
 
-    function getAspectRatio(){
-        if(window.innerHeight <= window.innerWidth && margin.length > 0){
-            setMargin("");
+    let left = 0;
+    let width = 0;
+    let top = 0;
+    let height = 0;
+    let aspectW = 1;
+    let aspectH = 1;
+
+    if(emuObject){
+        const sc = emuObject.getScreenConfig();
+        const x = emuObject.getX() * sc.totalWidthMul;
+        aspectW = x;
+        const y = emuObject.getY() * sc.totalHeightMul;
+        aspectH = y;
+        const t = emuObject.getTouchArea();
+        if(t){
+            const screen = sc.screens.get(t.screenIndex)!;
+    
+            left = ((screen.xOffset + t.screenPosition.left) * screen.scaling) / x;
+            top = ((screen.yOffset + t.screenPosition.top) * screen.scaling) / y;
+            width = ((t.screenPosition.right - t.screenPosition.left) * screen.scaling) / x;
+            height = ((t.screenPosition.bottom - t.screenPosition.top) * screen.scaling) / y;
         }
-        else if(window.innerHeight > window.innerWidth && margin.length == 0){
-            setMargin("mb-80");
-        }
-        return "aspect-["+aspect.toString()+"] " + margin;
+        sc.screens.delete();
+    }
+
+
+    const touchScreenStyle : CSSProperties = {
+        cursor:'crosshair',
+        position:'absolute',
+        objectFit:'contain',
+        touchAction:'none',
+        zIndex:'10',
+        left:`${left*100}%`,
+        width:`${width*100}%`,
+        top:`${top*100}%`,
+        height:`${height*100}%`
+    }
+
+    const style : CSSProperties = {
+      maxWidth: "100%",
+      position: 'relative',
+      alignItems:'center',
+      containerType:'size'
     }
 
     function maybeRenderMoody(){
@@ -250,9 +314,41 @@ export function GlCanvas({emuObject, moodLighting} : {emuObject : CXXConsole, mo
         }
     }
 
+    function pressTouch(e : React.PointerEvent<HTMLDivElement>){
+        const rect : DOMRect = e.currentTarget.getBoundingClientRect();
+        const xOffset = e.clientX - rect.left;
+        const yOffset = e.clientY - rect.top;
+        const xf = xOffset / rect.width;
+        const yf = yOffset / rect.height;
+        if(emuObject){
+            const sx = emuObject.getX();
+            const sy = emuObject.getY();
+            emuObject.setTouch(xf * sx, yf * sy);
+            setTouchPressed(true);
+        }
+    }
+
+    function releaseTouch(){
+        setTouchPressed(false);
+        if(emuObject){
+            emuObject.releaseTouch();
+        }
+    }
+
     return (
-        <div style={style} className={'flex grow justify-center '+getAspectRatio()}>
-            <canvas ref={emuCanvas} width={getWidth()} height={getHeight()} style={{imageRendering: 'pixelated', overflow: 'hidden',zIndex: 1, objectFit: "contain"}} ></canvas>
+        <div style={style} className={'flex grow justify-center'}>
+            <div style={{
+                position: "relative",
+                width: `min(100cqw, calc(100cqh * ${aspectW / aspectH}))`,
+                aspectRatio: `${aspectW / aspectH}`,
+                zIndex:'1'
+            }}>
+                <canvas ref={emuCanvas} width={getWidth()} height={getHeight()} style={{imageRendering: 'pixelated', overflow: 'hidden', width: "100%", height:"100%", display:"block"}} >
+                </canvas>
+                <div style={touchScreenStyle}
+                    onPointerDown={(e) => {pressTouch(e)}} onPointerMove={(e) => {if(touchPressed) pressTouch(e)}} onPointerUp={() => {releaseTouch()}} 
+                ></div>
+            </div>
             {maybeRenderMoody()}
         </div>
 
