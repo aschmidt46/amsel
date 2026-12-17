@@ -8,7 +8,9 @@ FetchContent_Declare(
     GIT_REPOSITORY https://github.com/corrosion-rs/corrosion.git
     GIT_TAG master
 )
+if(FEATURE_WEB)
 set(Rust_TOOLCHAIN nightly)
+endif()
 FetchContent_MakeAvailable(Corrosion)
 
 find_program(CXXBRIDGE cxxbridge PATHS "$ENV{HOME}/.cargo/bin/")
