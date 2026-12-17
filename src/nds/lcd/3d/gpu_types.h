@@ -206,4 +206,36 @@ namespace nds{
         uint32_t gEmission;
         uint32_t bEmission;
     };
+
+    struct PixelAttribute{
+        bool stencil = false;
+        bool fogEnable = false;
+        int polygonID = 0;
+    };
+
+    union CLEAR_COLOR_T{
+        struct{
+            Word red : 5;
+            Word green : 5;
+            Word blue : 5;
+            Word fog : 1;
+            Word alpha : 5;
+            Word _unused0 : 3;
+            Word polyID : 6;
+            Word _unused1 : 2;
+        } state;
+        Word raw;
+    };
+
+    union FOG_COLOR_T{
+        struct{
+            Word red : 5;
+            Word green : 5;
+            Word blue : 5;
+            Word _unused0 : 1;
+            Word alpha : 5;
+            Word _unused1 : 11;
+        } state;
+        Word raw;
+    };
 }

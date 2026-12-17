@@ -1,6 +1,7 @@
 #include "gpu.h"
 #include "../2d/ppu_registers.h"
 #include "framework/global.h"
+#include <iostream>
 
 using namespace nds;
 
@@ -18,12 +19,33 @@ constexpr inline void interpolateZW(const std::array<int32_t, 10> &vCur, const s
     result[9] = applyLinFactor(vCur[9], vNext[9], factor);
 }
 
+constexpr inline Word blendAlpha(const Word c, const Word o){
+    // eigentlich in 5 bit, ich will aber nicht nochmal konvertieren
+    const Word nr = (c) & 0xFF;
+    const Word ng = (c >> 8) & 0xFF;
+    const Word nb = (c >> 16) & 0xFF;
+    const Word pa = (c >> 24) & 0xFF;
+
+    const Word ored = (o) & 0xFF;
+    const Word og = (o >> 8) & 0xFF;
+    const Word ob = (o >> 16) & 0xFF;
+    const Word oa = (o >> 24) & 0xFF;
+
+    const Word r = ((nr * (pa + 1)) + ored*(255-pa)) >> 8;
+    const Word g = ((ng * (pa + 1)) + og*(255-pa)) >> 8;
+    const Word b = ((nb * (pa + 1)) + ob*(255-pa)) >> 8;
+    const Word a = std::max(pa, oa);
+    return r | (g << 8) | (b << 16) | (a << 24);
+}
+
 void nds::GPU::renderScanline(const int y)
 {
     for(int x = 0; x < 256; x++){
         depthBuffer[x + y * 256] = clearDepth * 0x200;
-        framebuffer[x + y * 256] = 0;
-        render.stencil[x] = false;
+        framebuffer[x + y * 256] = (clearColor.state.red << 3) | (clearColor.state.green << 11) | (clearColor.state.blue << 19) | (clearColor.state.alpha << 27);
+        render.attributeBuffer[x].stencil = false;
+        render.attributeBuffer[x].fogEnable = clearColor.state.fog;
+        render.attributeBuffer[x].polygonID = clearColor.state.polyID;
     }
 
     for(auto &p : polyRamRender){
@@ -91,34 +113,92 @@ void nds::GPU::renderScanline(const int y)
 
                     if((c >> 24) == 0) continue;
 
-                    if(DISP3DCNT.state.enableAlphaBlending && (c >> 24) < 0xFF && (framebuffer[x + y * 256] >> 24) > 0){ // alpha blending
+                    // Schatten Polygone immer blenden?
+                    if(p.attr.state.polygonMode == 3 || (DISP3DCNT.state.enableAlphaBlending && (c >> 24) < 0xFF && (framebuffer[x + y * 256] >> 24) > 0)){ // alpha blending
                         const Word o = framebuffer[x + y * 256];
-                        // eigentlich in 5 bit, ich will aber nicht nochmal konvertieren
-                        const Word nr = (c) & 0xFF;
-                        const Word ng = (c >> 8) & 0xFF;
-                        const Word nb = (c >> 16) & 0xFF;
-                        const Word pa = (c >> 24) & 0xFF;
+                        c = blendAlpha(c, o);
 
-                        const Word ored = (o) & 0xFF;
-                        const Word og = (o >> 8) & 0xFF;
-                        const Word ob = (o >> 16) & 0xFF;
-                        const Word oa = (o >> 24) & 0xFF;
-
-                        const Word r = ((nr * (pa + 1)) + ored*(255-pa)) >> 8;
-                        const Word g = ((ng * (pa + 1)) + og*(255-pa)) >> 8;
-                        const Word b = ((nb * (pa + 1)) + ob*(255-pa)) >> 8;
-                        const Word a = std::max(pa, oa);
-                        c  = r | (g << 8) | (b << 16) | (a << 24);
+                        render.attributeBuffer[x].fogEnable = render.attributeBuffer[x].fogEnable && p.attr.state.fogEnable;
+                    }
+                    else{
+                        render.attributeBuffer[x].fogEnable = p.attr.state.fogEnable;
                     }
 
-                    framebuffer[x + y * 256] = c;
-                    if(render.depthBufferingUseW)
-                        depthBuffer[x + y * 256] = render.attributesPixel[3];
-                    else
-                        depthBuffer[x + y * 256] = render.attributesPixel[9];
+                    if(p.attr.state.polygonMode == 3 && p.attr.state.polygonID == 0){ // shadow mask
+                        render.attributeBuffer[x].stencil = true;
+                    }
+                    else{
+                        if(p.attr.state.polygonMode == 3 && (render.attributeBuffer[x].stencil || render.attributeBuffer[x].polygonID == p.attr.state.polygonID)) continue; // nur bei stencil=0 Schatten rendern
+                        framebuffer[x + y * 256] = c;
+                        render.attributeBuffer[x].fogEnable = p.attr.state.fogEnable;
+                        render.attributeBuffer[x].polygonID = p.attr.state.polygonID;
+                        // if(((c >> 24) == 0xFF) || p.attr.state.depthTranslucentSetNew){
+                            if(render.depthBufferingUseW)
+                                depthBuffer[x + y * 256] = render.attributesPixel[3];
+                            else
+                                depthBuffer[x + y * 256] = render.attributesPixel[9];
+                        // }
+                    }
+
                 }
             }
         }
+    }
+
+    if(DISP3DCNT.state.fogMasterEnable){
+        for(size_t x = 0; x < 256; x++){
+            if(render.attributeBuffer[x].fogEnable){
+                int32_t density = getFogDensity(depthBuffer[x + y * 256]);
+                const Word col = framebuffer[x + y * 256];
+                Word red = col & 0xFF;
+                Word green = (col >> 8) & 0xFF;
+                Word blue = (col >> 16) & 0xFF;
+                Word alpha = (col >> 24) & 0xFF;
+                red = ((fogColor.state.red << 3) * density + red * (128 - density)) >> 7;
+                green = ((fogColor.state.green << 3) * density + green * (128 - density)) >> 7;
+                blue = ((fogColor.state.blue << 3) * density + blue * (128 - density)) >> 7;
+                alpha = ((fogColor.state.alpha << 3) * density + alpha * (128 - density)) >> 7;
+                framebuffer[x + y * 256] = red | (green << 8) | (blue << 16) | (alpha << 24);
+            }
+        }
+    }
+}
+
+int32_t nds::GPU::getFogDensity(int32_t depth)
+{
+    int j1 = 0, j2 = 0;
+    for(int i = 0; i < 32; i++){
+        if(fogDepthBoundary[i] > depth){
+            // depth ist zwischen fogDepthBoundary[i-1] und fogDepthBoundary[i]
+            j1 = i - 1;
+            j2 = i;
+            break;
+        }
+    }
+
+    // depth >= fogDEpthBoundary[31] -> fogDensity[31]
+    if(j1 == 0 && j2 == 0){
+        return fogTable[31] & 0x7F;
+    }
+    // depth <= fogDEpthBoundary[0] -> fogDensity[0]
+    else if(j1 < 0){
+        return fogTable[0] & 0x7F;
+    }
+    // linear interpoliert zwischen j1 und j2
+    else{
+        const Word diff = (fogDepthBoundary[j2] - fogDepthBoundary[j1]);
+        const float interpFactor = diff == 0 ? 0 : (float(depth) - fogDepthBoundary[j1]) / float(diff);
+        const Word min = fogTable[j1] & 0x7F;
+        const Word max = fogTable[j2] & 0x7F;
+        return (min) + ((max - min) * interpFactor);
+    }
+}
+
+void nds::GPU::recalculateFogDepthBoundary()
+{
+    const Word fogStep = (0x400 * 0x200) >> DISP3DCNT.state.fogDepthShift;
+    for(int i = 0; i < 32; i++){
+        fogDepthBoundary[i] = (fogOffset & 0x7FFF) * 0x200 + fogStep*(i+1);
     }
 }
 
@@ -334,7 +414,7 @@ uint32_t nds::GPU::blendColour(const Polygon &p, const uint32_t c, const std::ar
         b = ((b+1)*((attribs[6] >> 2)+1)-1) >> 6;
         a = ((a+1)*(((p.attr.state.alpha) << 1)+1)-1) >> 6;
     }
-    else if(p.attr.state.polygonMode == 1){
+    else if(p.attr.state.polygonMode == 1 || p.attr.state.polygonMode == 3){
         if(a == 0) { r = attribs[4] >> 2; } else if(a == 31) { r = r; } else { r = (r * a + (attribs[4] >> 2)*(63 - a)) >> 6; }
         if(a == 0) { g = attribs[5] >> 2; } else if(a == 31) { g = g; } else { g = (g * a + (attribs[5] >> 2)*(63 - a)) >> 6; }
         if(a == 0) { b = attribs[6] >> 2; } else if(a == 31) { b = b; } else { b = (b * a + (attribs[6] >> 2)*(63 - a)) >> 6; }

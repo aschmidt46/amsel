@@ -102,7 +102,7 @@ namespace nds{
             std::array<int32_t, 10> attributesPixel;
             bool manualTranslucentPolygonYSorting = false; 
             bool depthBufferingUseW = false; // sonst z/w
-            std::array<bool,256> stencil{false};
+            std::array<PixelAttribute,256> attributeBuffer{};
         } render;
 
         union {
@@ -141,11 +141,12 @@ namespace nds{
         std::array<Byte, 0x20> fogTable = {};
         std::array<Byte, 0x40> toonTable = {};
         Byte alphaTestRef = 0;
-        Word clearColor = 0;
+        CLEAR_COLOR_T clearColor = {.raw = 0};
         HalfWord clearDepth = 0;
         HalfWord clrImageOffset = 0;
-        Word fogColor = 0;
+        FOG_COLOR_T fogColor = {.raw = 0};
         HalfWord fogOffset = 0;
+        std::array<int32_t, 32> fogDepthBoundary{};
         HalfWord disp1DotDepth = 0;
         std::array<Byte, 0x10> posResult = {};
         std::array<Byte, 6> vecResult = {};
@@ -208,6 +209,8 @@ namespace nds{
         void writeCommandRegister(Word addr, Word val);
 
         void renderScanline(const int y);
+        void recalculateFogDepthBoundary();
+        int32_t getFogDensity(int32_t depth);
 
         void clockGeometry();
         std::pair<int16_t, int16_t> transformST(const Word mode, const int16_t s, const int16_t t);

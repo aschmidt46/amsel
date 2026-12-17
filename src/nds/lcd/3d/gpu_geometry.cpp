@@ -406,7 +406,9 @@ void nds::GPU::pushPolygon()
     currentPolygon.attr = geometry.polygonAttr;
     currentPolygon.texParam = geometry.currentTexParam;
     currentPolygon.paletteBaseAddress = geometry.paletteBaseAddress;
-    if(currentPolygon.attr.state.alpha < 31) currentPolygon.sortKey = 1000000; // Transparente Polygone zuletzt
+    if(currentPolygon.attr.state.alpha < 31 
+        || currentPolygon.texParam.state.textureFormat == 1 
+        || currentPolygon.texParam.state.textureFormat == 6) currentPolygon.sortKey = 1000000; // Transparente Polygone zuletzt
     polyRam.push_back(currentPolygon);
     currentPolygon.numVertices = origNumVertices; // reset für nächstes Polygon
 }

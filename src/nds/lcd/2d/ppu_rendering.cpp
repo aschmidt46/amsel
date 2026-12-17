@@ -849,6 +849,7 @@ PIXEL_T PPU::drawPixelMode0() {
         else{
             PIXEL_T bg;
             uint32_t c = gpu->framebuffer[currentCycle + currentScanline * 256];
+            bg.layerIndex = 1;
             bg.red = c;
             bg.green = c >> 8;
             bg.blue = c >> 16;
@@ -900,6 +901,7 @@ PIXEL_T PPU::drawPixelMode1() {
         else{
             PIXEL_T bg;
             uint32_t c = gpu->framebuffer[currentCycle + currentScanline * 256];
+            bg.layerIndex = 1;
             bg.red = c;
             bg.green = c >> 8;
             bg.blue = c >> 16;
@@ -958,6 +960,7 @@ PIXEL_T PPU::drawPixelMode2() {
         else{
             PIXEL_T bg;
             uint32_t c = gpu->framebuffer[currentCycle + currentScanline * 256];
+            bg.layerIndex = 1;
             bg.red = c;
             bg.green = c >> 8;
             bg.blue = c >> 16;
@@ -1008,6 +1011,7 @@ PIXEL_T PPU::drawPixelMode3() {
         else{
             PIXEL_T bg;
             uint32_t c = gpu->framebuffer[currentCycle + currentScanline * 256];
+            bg.layerIndex = 1;
             bg.red = c;
             bg.green = c >> 8;
             bg.blue = c >> 16;
@@ -1064,6 +1068,7 @@ PIXEL_T PPU::drawPixelMode4() {
         else{
             PIXEL_T bg;
             uint32_t c = gpu->framebuffer[currentCycle + currentScanline * 256];
+            bg.layerIndex = 1;
             bg.red = c;
             bg.green = c >> 8;
             bg.blue = c >> 16;
@@ -1122,6 +1127,7 @@ PIXEL_T PPU::drawPixelMode5() {
         else{
             PIXEL_T bg;
             uint32_t c = gpu->framebuffer[currentCycle + currentScanline * 256];
+            bg.layerIndex = 1;
             bg.red = c;
             bg.green = c >> 8;
             bg.blue = c >> 16;

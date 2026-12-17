@@ -151,6 +151,7 @@ void nds::GPU::writeRegister(Word addr, Byte val)
     }
     else if(addr == 0x04000061){
         DISP3DCNT.raw = (DISP3DCNT.raw & 0x00FF) | (HalfWord(val) << 8);
+        recalculateFogDepthBoundary();
     }
 
     else if(addr >= 0x04000330 && addr < 0x04000340){
@@ -161,7 +162,7 @@ void nds::GPU::writeRegister(Word addr, Byte val)
     }
     else if(addr >= 0x04000350 && addr < 0x04000354){
         const Word offset = addr - 0x04000350;
-        clearColor = (clearColor & ~(0xFF << (8 * offset))) | (Word(val) << (8 * offset));
+        clearColor.raw = (clearColor.raw & ~(0xFF << (8 * offset))) | (Word(val) << (8 * offset));
     }
     else if(addr >= 0x04000354 && addr < 0x04000356){
         const Word offset = addr - 0x04000354;
@@ -173,11 +174,12 @@ void nds::GPU::writeRegister(Word addr, Byte val)
     }
     else if(addr >= 0x04000358 && addr < 0x0400035C){
         const Word offset = addr - 0x04000358;
-        fogColor = (fogColor & ~(0xFF << (8 * offset))) | (Word(val) << (8 * offset));
+        fogColor.raw = (fogColor.raw & ~(0xFF << (8 * offset))) | (Word(val) << (8 * offset));
     }
     else if(addr >= 0x0400035C && addr < 0x0400035E){
         const Word offset = addr - 0x0400035C;
         fogOffset = (fogOffset & ~(0xFF << (8 * offset))) | (HalfWord(val) << (8 * offset));
+        recalculateFogDepthBoundary();
     }
     else if(addr >= 0x04000360 && addr < 0x04000380){
         const Word offset = addr - 0x04000360;
