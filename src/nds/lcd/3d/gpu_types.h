@@ -3,6 +3,7 @@
 #include <array>
 #include "matrix_math.h"
 #include <variant>
+#include <cstring>
 
 namespace nds{
 
