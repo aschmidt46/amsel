@@ -711,12 +711,20 @@ PIXEL_T PPU::getBackdrop(){
 PIXEL_T PPU::blend(PIXEL_T &p1, PIXEL_T &p2){
     Word coefA = std::min((unsigned int)ALPHA_BLENDING.state.coefA, 16u);
     Word coefB = std::min((unsigned int)ALPHA_BLENDING.state.coefB, 16u);
+    Word shift = 4;
+    if(p1.from3D){
+        // Formeln aus gbatek addendum
+        coefA = (p1.alpha >> 3) + 1;
+        coefB = 32 - coefA;
+        // nötig, weil 2d blending nur 4 bit koeffizienten nutzt
+        shift = 5;
+    }
     PIXEL_T res = p1;
     p1.red >>= 3; p1.green >>= 3; p1.blue >>= 3;
     p2.red >>= 3; p2.green >>= 3; p2.blue >>= 3;
-    Word red = (Word(p1.red) * coefA + Word(p2.red) * coefB + 8u) >> 4;
-    Word green = (Word(p1.green) * coefA + Word(p2.green) * coefB + 8u) >> 4;
-    Word blue = (Word(p1.blue) * coefA + Word(p2.blue) * coefB + 8u) >> 4;
+    Word red = (Word(p1.red) * coefA + Word(p2.red) * coefB + 8u) >> shift;
+    Word green = (Word(p1.green) * coefA + Word(p2.green) * coefB + 8u) >> shift;
+    Word blue = (Word(p1.blue) * coefA + Word(p2.blue) * coefB + 8u) >> shift;
     res.red = std::min(red << 3, 255u);
     res.green = std::min(green << 3, 255u);
     res.blue = std::min(blue << 3, 255u);
@@ -849,6 +857,8 @@ PIXEL_T PPU::drawPixelMode0() {
         else{
             PIXEL_T bg;
             uint32_t c = gpu->framebuffer[currentCycle + currentScanline * 256];
+            bg.from3D = true;
+            bg.alpha = c >> 24;
             bg.layerIndex = 1;
             bg.red = c;
             bg.green = c >> 8;
@@ -902,6 +912,8 @@ PIXEL_T PPU::drawPixelMode1() {
             PIXEL_T bg;
             uint32_t c = gpu->framebuffer[currentCycle + currentScanline * 256];
             bg.layerIndex = 1;
+            bg.from3D = true;
+            bg.alpha = c >> 24;
             bg.red = c;
             bg.green = c >> 8;
             bg.blue = c >> 16;
@@ -961,6 +973,8 @@ PIXEL_T PPU::drawPixelMode2() {
             PIXEL_T bg;
             uint32_t c = gpu->framebuffer[currentCycle + currentScanline * 256];
             bg.layerIndex = 1;
+            bg.from3D = true;
+            bg.alpha = c >> 24;
             bg.red = c;
             bg.green = c >> 8;
             bg.blue = c >> 16;
@@ -1012,6 +1026,8 @@ PIXEL_T PPU::drawPixelMode3() {
             PIXEL_T bg;
             uint32_t c = gpu->framebuffer[currentCycle + currentScanline * 256];
             bg.layerIndex = 1;
+            bg.from3D = true;
+            bg.alpha = c >> 24;
             bg.red = c;
             bg.green = c >> 8;
             bg.blue = c >> 16;
@@ -1069,6 +1085,8 @@ PIXEL_T PPU::drawPixelMode4() {
             PIXEL_T bg;
             uint32_t c = gpu->framebuffer[currentCycle + currentScanline * 256];
             bg.layerIndex = 1;
+            bg.from3D = true;
+            bg.alpha = c >> 24;
             bg.red = c;
             bg.green = c >> 8;
             bg.blue = c >> 16;
@@ -1128,6 +1146,8 @@ PIXEL_T PPU::drawPixelMode5() {
             PIXEL_T bg;
             uint32_t c = gpu->framebuffer[currentCycle + currentScanline * 256];
             bg.layerIndex = 1;
+            bg.from3D = true;
+            bg.alpha = c >> 24;
             bg.red = c;
             bg.green = c >> 8;
             bg.blue = c >> 16;

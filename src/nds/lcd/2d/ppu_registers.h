@@ -243,9 +243,11 @@ namespace nds{
         Byte red = 0;
         Byte green = 0;
         Byte blue = 0;
+        Byte alpha = 0;
         Byte priority = 0;
         Byte layerIndex = 99; // 0=sprite, 1-4 = bg0-3, 5 = bd
         bool mosaic = false;
+        bool from3D = false;
 
         auto operator<=>(const PIXEL_T& b) const{
             return b.priority <=> priority;
