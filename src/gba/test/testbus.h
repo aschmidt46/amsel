@@ -12,8 +12,8 @@ namespace gba{
         void logErrorDuplicateTransaction(int index);
 
       public:
-        HalfWord getIE() override;
-        HalfWord getIF() override;
+        Word getIE() override;
+        Word getIF() override;
         bool hasIME() override;
         std::vector<size_t> completed;
         std::string logs = "";

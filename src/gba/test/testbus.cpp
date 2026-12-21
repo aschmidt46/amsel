@@ -5,11 +5,11 @@
 
 using namespace gba;
 
-HalfWord TestBus::getIE(){
+Word TestBus::getIE(){
     return 0;
 }
 
-HalfWord TestBus::getIF(){
+Word TestBus::getIF(){
     return 0;
 }
 
