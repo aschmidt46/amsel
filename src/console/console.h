@@ -85,6 +85,7 @@ class Console{
     void loadMappings();
     
     public:
+    // Pflicht-Schnittstelle
     virtual std::string getConsoleName() = 0;
     Console() = default;
     Console(const char* path);
@@ -93,10 +94,7 @@ class Console{
     virtual void load(const char* path) = 0;
     virtual void clock() = 0;
     virtual void clockUntilSampleReady() = 0;
-    virtual size_t getNumScreens() const;
     virtual const uint8_t* accessFramebuffer(const size_t screen) = 0;
-    const uint8_t* accessFramebuffer();
-    virtual ScreenConfiguration getScreenConfig() const;
     virtual bool frameIsReady() = 0;
     virtual bool audioSampleReady() = 0;
     // Stereo sample
@@ -107,50 +105,57 @@ class Console{
     // Feste Bildschirmhöhe
     virtual float getY() = 0;
     virtual void setKey(int controller, AmselControlAction key, int action) = 0;
-    virtual void setKeyInt(int controller, int key, int action) final;
+    virtual std::vector<uint8_t> getSaveData() = 0;
+    virtual ControlOptions* getControlOptions() = 0;
+    
+    
+
+    // Optionale Schnittstelle
+
+    // Bios usw.
+    virtual std::vector<std::string> getRequiredFiles(){ return {}; };
+    virtual void loadSpecialFile(std::string name, std::vector<uint8_t> content){};
+    virtual std::vector<SystemOption>* getSystemOptions(){ return {}; };
+    virtual void initializeControls(){};
+    virtual void renderCustomMenuDesktop(){};
+    virtual void onSettingsChange(int i){};
+    virtual bool canSave(){ return false; };
+    virtual ScreenConfiguration getScreenConfig() const;
     // position, screen
     virtual std::optional<std::pair<Rect, int>> getTouchArea(){ return std::nullopt; }
     virtual void setTouch(float x, float y){};
     virtual void releaseTouch(){};
-    std::string getGameTitle();
-    void setName(std::string name);
-    void setVolume(float v);
-    virtual void onSettingsChange(int i);
-
-    virtual bool canSave() = 0;
-    virtual std::vector<uint8_t> getSaveData() = 0;
-
-    
-    // Bios usw.
-    virtual std::vector<std::string> getRequiredFiles() = 0;
-    virtual void loadSpecialFile(std::string name, std::vector<uint8_t> content) = 0;
-    
-    virtual std::vector<SystemOption>* getSystemOptions() = 0;
-    virtual ControlOptions* getControlOptions() = 0;
-    virtual void initializeControls() = 0;
-    virtual void renderCustomMenuDesktop() = 0;
-
+    virtual size_t getNumScreens() const;
 
 
     //Debug
-    virtual void addClock() = 0;
-    virtual void setHalt(bool val) = 0;
-    virtual bool isHalted() = 0;
-    virtual void produceDisassembly(bool val) = 0;
-    virtual int addressBytes() = 0;
-    virtual std::pair<std::string, std::vector<int>> getCurrentDisassembly() = 0;
-    virtual std::pair<std::string, std::vector<int>> getOldDisassembly() = 0;
-    virtual std::vector<uint64_t> addBreakpoint(uint64_t bp) = 0;
-    virtual std::vector<uint64_t> removeBreakpoint(uint64_t bp) = 0;
-    virtual std::vector<std::string> addBreakpointOP(std::string bp) = 0;
-    virtual std::vector<std::string> removeBreakpointOP(std::string bp) = 0;
-    virtual std::string getText(uint64_t addr) = 0;
-    virtual std::string getOpcodeName(size_t index) = 0;
-    virtual uint8_t readCpuBus(uint64_t addr) = 0;
+    virtual void addClock(){};
+    virtual void setHalt(bool val){};
+    virtual bool isHalted(){ return false; };
+    virtual void produceDisassembly(bool val){};
+    virtual int addressBytes(){ return 0; };
+    virtual std::pair<std::string, std::vector<int>> getCurrentDisassembly(){ return {}; };
+    virtual std::pair<std::string, std::vector<int>> getOldDisassembly(){ return {}; };
+    virtual std::vector<uint64_t> addBreakpoint(uint64_t bp){ return {}; };
+    virtual std::vector<uint64_t> removeBreakpoint(uint64_t bp){ return {}; };
+    virtual std::vector<std::string> addBreakpointOP(std::string bp){ return {}; };
+    virtual std::vector<std::string> removeBreakpointOP(std::string bp){ return {}; };
+    virtual std::string getText(uint64_t addr){ return ""; };
+    virtual std::string getOpcodeName(size_t index){ return ""; };
+    virtual uint8_t readCpuBus(uint64_t addr){ return 0; };
 
-    virtual void displayRegisters() = 0;
+    virtual void displayRegisters(){};
+
+
+
+    // Vorimplementierte Schnittstelle
 
     std::vector<AmselControlAction> getButtonsWeb();
+    std::string getGameTitle();
+    void setName(std::string name);
+    void setVolume(float v);
+    void setKeyInt(int controller, int key, int action);
+    const uint8_t* accessFramebuffer();
 
     #ifdef BUILD_WEB
       val accessFramebufferJS() {

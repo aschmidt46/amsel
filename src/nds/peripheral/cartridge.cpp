@@ -78,6 +78,7 @@ void nds::Cartridge::startTransfer()
             romControl.state.dataWordStatus = 0;
             remainingLength = romControl.getTranferSize();
             offsetAddress = (gameCardBusCommandOut >> 24) & 0xFFFFFFFF;
+            offsetAddress %= cartridge.size(); // problem in pokemon schwarz 2
             currentMode = GameCardEventType_DataWord;
             if(offsetAddress < 0x8000){
                 offsetAddress = 0x8000 + (offsetAddress & 0x1FF);

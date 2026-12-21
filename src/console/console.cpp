@@ -133,10 +133,6 @@ void Console::setVolume(float v)
     this->volume = v;
 }
 
-void Console::onSettingsChange(int i)
-{
-}
-
 size_t Console::getNumScreens() const
 {
     return 1;

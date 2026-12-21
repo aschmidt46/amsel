@@ -25,32 +25,6 @@ class DummyImplementation : public Console{
     float getY() override{return 16.0f;};
     void setKey(int controller, AmselControlAction key, int action) override{(void)controller; (void)key; (void)action;};
 
-    bool canSave() override {return false;};
     std::vector<uint8_t> getSaveData() override {return std::vector<uint8_t>();};
-
-    std::vector<std::string> getRequiredFiles() override{return {};};
-    void loadSpecialFile(std::string name, std::vector<uint8_t> content) override{(void)name; (void)content;};
-
-    std::vector<SystemOption>* getSystemOptions() override{return &options;};
     ControlOptions* getControlOptions() override{return &controls;};
-    void initializeControls() override{};
-    void renderCustomMenuDesktop() override{};
-
-
-    void addClock() override{};
-    void setHalt(bool val) override{halt = val;};
-    bool isHalted() override{return halt;};
-    void produceDisassembly(bool val) override{(void)val;};
-    int addressBytes() override{return 0;};
-    std::pair<std::string, std::vector<int>> getCurrentDisassembly() override{return {};};
-    std::pair<std::string, std::vector<int>> getOldDisassembly() override{return {};};
-    std::vector<uint64_t> addBreakpoint(uint64_t bp) override{(void)bp; return {};};
-    std::vector<uint64_t> removeBreakpoint(uint64_t bp) override{(void)bp; return {};};
-    std::vector<std::string> addBreakpointOP(std::string bp) override{(void)bp; return {};};
-    std::vector<std::string> removeBreakpointOP(std::string bp) override{(void)bp; return {};};
-    std::string getText(uint64_t addr) override{(void)addr; return "";};
-    std::string getOpcodeName(size_t index) override{(void)index; return "";};
-    uint8_t readCpuBus(uint64_t addr) override{(void)addr; return 0;};
-
-    void displayRegisters() override{};
 };
